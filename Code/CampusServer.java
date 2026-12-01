@@ -1,0 +1,202 @@
+package Code;
+
+import Code.RouteFinder;
+import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpExchange;
+
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.io.OutputStream;
+import java.io.IOException;
+import java.util.*;
+
+public class CampusServer {
+
+    // Start the HTTP server
+    public static void startServer() throws IOException {
+
+        HttpServer server = HttpServer.create(
+                new InetSocketAddress(8080), 0
+        );
+
+        // Route endpoint
+        server.createContext("/route", exchange -> {
+
+            // Allow frontend requests
+            exchange.getResponseHeaders().set(
+                    "Access-Control-Allow-Origin", "*"
+            );
+            exchange.getResponseHeaders().set(
+                    "Access-Control-Allow-Methods", "GET, OPTIONS"
+            );
+            exchange.getResponseHeaders().set(
+                    "Access-Control-Allow-Headers", "Content-Type"
+            );
+
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                return;
+            }
+
+
+            try {
+                String query = exchange.getRequestURI().getRawQuery();
+
+                Map<String, String> params = new HashMap<>();
+
+                if (query != null) {
+                    for (String pair : query.split("&")) {
+                        String[] parts = pair.split("=", 2);
+
+                        if (parts.length == 2) {
+                            params.put(
+                                    URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
+                                    URLDecoder.decode(parts[1], StandardCharsets.UTF_8)
+                            );
+                        }
+                    }
+                }
+
+                String source = params.get("source");
+                String destination = params.get("destination");
+
+                RouteFinder.RouteResult result =
+                        RouteFinder.findRoute(source, destination);
+
+                String response;
+
+                if (result == null) {
+                    response = "{\"error\":\"No route available or invalid location\"}";
+                } else {
+                    response = "{"
+                            + "\"distance\":" + result.distance + ","
+                            + "\"start\":\"" + result.start + "\","
+                            + "\"end\":\"" + result.end + "\","
+                            + "\"path\":" + toJsonArray(result.path)
+                            + "}";
+                }
+
+                exchange.getResponseHeaders().set(
+                        "Content-Type", "application/json; charset=UTF-8"
+                );
+
+                byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+
+                exchange.sendResponseHeaders(200, bytes.length);
+
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+
+            } catch (Exception e) {
+                e.printStackTrace();
+
+                String error = "{\"error\":\"Server error\"}";
+                byte[] bytes = error.getBytes(StandardCharsets.UTF_8);
+
+                exchange.sendResponseHeaders(500, bytes.length);
+
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+            }
+        });
+
+        // Reroute endpoint
+        server.createContext("/reroute", exchange -> {
+
+            exchange.getResponseHeaders().set(
+                    "Access-Control-Allow-Origin", "*"
+            );
+
+            exchange.getResponseHeaders().set(
+                    "Access-Control-Allow-Methods", "GET, OPTIONS"
+            );
+
+            exchange.getResponseHeaders().set(
+                    "Access-Control-Allow-Headers", "Content-Type"
+            );
+
+            if (exchange.getRequestMethod().equals("OPTIONS")) {
+                exchange.sendResponseHeaders(204, -1);
+                return;
+            }
+
+            try {
+                String query = exchange.getRequestURI().getRawQuery();
+
+                Map<String, String> params = new HashMap<>();
+
+                if (query != null) {
+                    for (String pair : query.split("&")) {
+                        String[] parts = pair.split("=", 2);
+
+                        if (parts.length == 2) {
+                            params.put(
+                                    URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
+                                    URLDecoder.decode(parts[1], StandardCharsets.UTF_8)
+                            );
+                        }
+                    }
+                }
+
+                String junction = params.get("junction");
+                String destination = params.get("destination");
+
+                RouteFinder.RouteResult result =
+                        RouteFinder.findReroute(junction, destination);
+
+                String response;
+
+                if (result == null) {
+                    response = "{\"error\":\"No reroute available\"}";
+                } else {
+                    response = "{"
+                            + "\"distance\":" + result.distance + ","
+                            + "\"start\":\"" + result.start + "\","
+                            + "\"end\":\"" + result.end + "\","
+                            + "\"path\":" + toJsonArray(result.path)
+                            + "}";
+                }
+
+                exchange.getResponseHeaders().set(
+                        "Content-Type", "application/json; charset=UTF-8"
+                );
+
+                byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+
+                exchange.sendResponseHeaders(200, bytes.length);
+
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                exchange.sendResponseHeaders(500, -1);
+            }
+
+        });
+
+        server.start();
+    }
+
+    // Convert route path into JSON array
+    static String toJsonArray(List<String> path) {
+
+        StringBuilder json = new StringBuilder("[");
+
+        for (int i = 0; i < path.size(); i++) {
+            if (i > 0) {
+                json.append(",");
+            }
+
+            json.append("\"").append(path.get(i)).append("\"");
+        }
+
+        json.append("]");
+
+        return json.toString();
+    }
+}

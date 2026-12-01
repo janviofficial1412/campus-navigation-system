@@ -1,0 +1,183 @@
+package Code;
+
+import java.util.*;
+
+public class CampusGraph {
+
+    // Represents a connection between two junctions
+    public static class Edge {
+        String destination;
+        int distance;
+
+        public Edge(String destination, int distance) {
+            this.destination = destination;
+            this.distance = distance;
+        }
+    }
+
+    // Used by Dijkstra's algorithm
+    public static class Node {
+        String junction;
+        int distance;
+
+        public Node(String junction, int distance) {
+            this.junction = junction;
+            this.distance = distance;
+        }
+    }
+
+    // Campus graph and building locations
+    public static Map<String, List<Edge>> graph = new HashMap<>();
+    public static Map<String, List<String>> locations = new HashMap<>();
+
+    // Add a building or location
+    static void addLocation(String name, String... junctions) {
+        locations.put(name, Arrays.asList(junctions));
+    }
+
+    // Add a junction
+    static void addJunction(String junction) {
+        graph.putIfAbsent(junction, new ArrayList<>());
+    }
+
+    // Add an undirected connection
+    static void addEdge(String u, String v, int distance) {
+
+        graph.putIfAbsent(u, new ArrayList<>());
+        graph.putIfAbsent(v, new ArrayList<>());
+
+        graph.get(u).add(new Edge(v, distance));
+        graph.get(v).add(new Edge(u, distance));
+    }
+
+    // Initialize the complete campus graph
+    static {
+
+        // Create 17 junctions
+        for (int i = 1; i <= 17; i++) {
+            addJunction("J" + i);
+        }
+
+        // Original connections
+        addEdge("J1", "J2", 49);
+        addEdge("J2", "J3", 118);
+        addEdge("J3", "J4", 116);
+        addEdge("J4", "J5", 77);
+        addEdge("J5", "J8", 232);
+        addEdge("J7", "J8", 100);
+        addEdge("J7", "J11", 48);
+        addEdge("J11", "J10", 75);
+        addEdge("J6", "J12", 42);
+        addEdge("J12", "J9", 70);
+        addEdge("J11", "J12", 114);
+        addEdge("J2", "J17", 202);
+        addEdge("J17", "J6", 112);
+        addEdge("E5", "J17", 119);
+
+        // New connections
+        addEdge("J6", "J15", 61);
+        addEdge("J15", "J7", 58);
+        addEdge("J13", "J16", 59);
+        addEdge("J16", "J14", 58);
+        addEdge("J15", "J16", 31);
+        addEdge("J14", "J7", 40);
+        addEdge("J13", "J6", 37);
+        addEdge("J3", "J13", 189);
+        addEdge("J4", "J14", 186);
+
+        // Block 0 entrance connections
+        addEdge("E1", "J11", 61);
+        addEdge("E2", "J7", 25);
+        addEdge("E2", "J15", 34);
+        addEdge("E3", "J6", 22);
+        addEdge("E4", "J12", 22);
+        addEdge("E6", "J13", 33);
+        addEdge("E7", "J17", 53);
+        addEdge("E7", "J6", 57);
+        addEdge("J2", "E8", 148);
+        addEdge("J3", "E8", 100);
+
+        // Block 3 – Civil Drawing Hall
+        addEdge("E9", "J15", 14);
+        addEdge("E9", "J16", 19);
+        addEdge("E10", "J6", 21);
+        addEdge("E10", "J13", 18);
+        addEdge("E11", "J7", 18);
+        addEdge("E11", "J14", 25);
+        addEdge("E12", "J15", 23);
+        addEdge("E12", "J16", 29);
+        addEdge("E13", "J16", 29);
+        addEdge("E14", "J7", 25);
+        addEdge("E14", "J14", 26);
+
+        addEdge("E15", "J14", 87);
+        addEdge("E15", "J4", 108);
+
+        addEdge("J5", "E16", 130);
+        addEdge("J8", "E16", 174);
+
+        addEdge("E17", "J8", 13);
+
+        addEdge("J5", "E18", 35);
+        addEdge("J4", "E18", 110);
+
+        addEdge("J5", "E19", 70);
+        addEdge("J8", "E19", 180);
+
+        addEdge("J5", "E20", 69);
+        addEdge("J8", "E20", 272);
+
+        addEdge("J8", "E21", 124);
+        addEdge("J5", "E21", 131);
+
+        addEdge("J8", "E22", 169);
+        addEdge("J5", "E22", 151);
+
+        addEdge("J5", "E23", 172);
+
+        addEdge("J11", "E24", 60);
+        addEdge("J12", "E24", 58);
+
+        addEdge("J4", "E25", 86);
+        addEdge("J14", "E25", 159);
+
+        addEdge("J4", "E26", 49);
+        addEdge("J3", "E26", 96);
+
+        addEdge("J2", "E27", 54);
+
+        addEdge("J3", "E28", 19);
+
+        addEdge("J3", "E29", 90);
+        addEdge("J4", "E29", 58);
+
+        addEdge("J4", "E30", 53);
+        addEdge("J5", "E30", 58);
+
+        addEdge("J3", "E31", 69);
+        addEdge("J4", "E31", 118);
+
+        // Building and location mappings
+        addLocation("Main Building (Block 0)", "E1", "E2", "E3");
+        addLocation("Library", "E4");
+        addLocation("Admission Cell", "E5");
+        addLocation("Block 2 – EC/Computer", "E6", "E7", "E8");
+        addLocation("Block 3 – Civil Drawing Hall", "E9", "E10");
+        addLocation("Block 4 – Mechanical Drawing Hall", "E11", "E12");
+        addLocation("Block 5 – Students Store / Workshop", "E13");
+        addLocation("Block 6 – Mechanical Engineering", "E14", "E15", "E16");
+        addLocation("Block 7 – Chemical Engineering", "E17");
+        addLocation("Block 8 – Textile Technology", "E18", "E19");
+        addLocation("Block 9 – EC Engineering", "E20");
+        addLocation("Block 10 – Annexe", "E21", "E22");
+        addLocation("Tennis Court", "E31");
+        addLocation("Canteen", "E25", "E26");
+        addLocation("Girls Hostel", "E23");
+        addLocation("Civil Lawn", "E24");
+        addLocation("Cricket Ground", "J7", "J8", "J11");
+        addLocation("Hostel D", "E27");
+        addLocation("Hostel A", "E28");
+        addLocation("Hostel B", "E29");
+        addLocation("Hostel C", "E30");
+    }
+}
