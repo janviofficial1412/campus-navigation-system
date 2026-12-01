@@ -18,3 +18,9 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.swp
+
+# Java compiled files
+*.class
+
+# IntelliJ compiled output
+out/
