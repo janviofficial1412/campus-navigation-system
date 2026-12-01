@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LDCE Campus Navigation</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<header>
+    <h1>LDCE Campus Navigation</h1>
+    <p>Find your way around L.D. College of Engineering</p>
+</header>
+
+<main>
+
+    <section class="navigation-box">
+
+        <h2>Find Your Route</h2>
+
+        <div class="input-group">
+            <label for="source">Starting Location</label>
+            <input
+                    type="text"
+                    id="source"
+                    value="Your Location"
+                    placeholder="Enter starting location or use GPS"
+                    autocomplete="off">
+        </div>
+
+        <div class="input-group">
+            <label for="destination">Destination</label>
+            <input
+                    type="text"
+                    id="destination"
+                    placeholder="Enter destination">
+        </div>
+
+        <button id="findRoute">Find Route</button>
+
+        <div id="routeResult">
+            Your route details will appear here.
+        </div>
+
+        <div id="nextDirection"></div>
+
+    </section>
+
+    <section class="map-section">
+
+        <h2>LDCE Campus Map</h2>
+
+        <div id="map"></div>
+
+    </section>
+
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script type="module" src="js/main.js"></script>
+
+
+</body>
+
+</html>

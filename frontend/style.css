@@ -1,0 +1,147 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    min-height: 100vh;
+    background: #f3f6fb;
+    color: #1e293b;
+}
+
+header {
+    background: #123b65;
+    color: white;
+    text-align: center;
+    padding: 35px 20px;
+}
+
+header h1 {
+    font-size: 32px;
+    margin-bottom: 10px;
+}
+
+header p {
+    font-size: 15px;
+    color: #dbeafe;
+}
+
+
+main {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 35px;
+    padding: 65px 20px;
+}
+
+
+.navigation-box {
+    background: white;
+    width: 100%;
+    max-width: 480px;
+    padding: 35px;
+    border-radius: 14px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.navigation-box h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #123b65;
+}
+
+/* Input Fields */
+
+.input-group {
+    margin-bottom: 22px;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 9px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    font-size: 15px;
+    outline: none;
+}
+
+.input-group input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+
+button {
+    width: 100%;
+    padding: 14px;
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+
+#routeResult {
+    margin-top: 25px;
+    padding: 18px;
+    background: #f1f5f9;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #475569;
+}
+
+
+.map-section {
+    width: 100%;
+    max-width: 1000px;
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+}
+
+.map-section h2 {
+    color: #123b65;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+#map {
+    height: 450px;
+    width: 100%;
+    border-radius: 10px;
+}
+
+#nextDirection {
+    padding: 12px;
+    margin-top: 10px;
+    background: #e8f1ff;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    min-height: 24px;
+}
+
+#findRoute {
+    margin-bottom: 12px;
+}
