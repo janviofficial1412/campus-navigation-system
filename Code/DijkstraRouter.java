@@ -4,6 +4,16 @@ import java.util.*;
 
 public class DijkstraRouter implements RoutingAlgorithm {
 
+    private static class QueueNode {
+        String vertex;
+        int distance;
+
+        QueueNode(String vertex, int distance) {
+            this.vertex = vertex;
+            this.distance = distance;
+        }
+    }
+
     private static final int INF = Integer.MAX_VALUE;
 
     @Override
@@ -17,7 +27,7 @@ public class DijkstraRouter implements RoutingAlgorithm {
         Map<String, Integer> distance = new HashMap<>();
         Map<String, String> parent = new HashMap<>();
 
-        PriorityQueue<CampusGraph.Node> pq =
+        PriorityQueue<QueueNode> pq =
                 new PriorityQueue<>((a, b) ->
                         Integer.compare(a.distance, b.distance));
 
@@ -27,12 +37,12 @@ public class DijkstraRouter implements RoutingAlgorithm {
         }
 
         distance.put(source, 0);
-        pq.add(new CampusGraph.Node(source, 0));
+        pq.add(new QueueNode(source, 0));
 
         while (!pq.isEmpty()) {
 
-            CampusGraph.Node current = pq.poll();
-            String u = current.junction;
+            QueueNode current = pq.poll();
+            String u = current.vertex;
 
             if (current.distance > distance.get(u)) {
                 continue;
@@ -57,7 +67,7 @@ public class DijkstraRouter implements RoutingAlgorithm {
                     distance.put(v, newDistance);
                     parent.put(v, u);
 
-                    pq.add(new CampusGraph.Node(v, newDistance));
+                    pq.add(new QueueNode(v, newDistance));
                 }
             }
         }
