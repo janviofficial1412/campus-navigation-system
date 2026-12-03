@@ -15,17 +15,6 @@ public class CampusGraph {
         }
     }
 
-    // Used by Dijkstra's algorithm
-    public static class Node {
-        String junction;
-        int distance;
-
-        public Node(String junction, int distance) {
-            this.junction = junction;
-            this.distance = distance;
-        }
-    }
-
     // Campus graph and building locations
     public static Map<String, List<Edge>> graph = new HashMap<>();
     public static Map<String, List<String>> locations = new HashMap<>();

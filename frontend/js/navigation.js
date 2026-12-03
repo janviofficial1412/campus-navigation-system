@@ -299,7 +299,7 @@ async function rerouteFromCurrentLocation() {
         }
 
         const response = await fetch(
-            `http://localhost:8080/route?source=${encodeURIComponent(source)}&destination=${encodeURIComponent(destination)}`
+            `http://localhost:8080/reroute?junction=${encodeURIComponent(nearestJunction)}&destination=${encodeURIComponent(navigationState.activeDestination)}`
         );
 
         const data = await response.json();

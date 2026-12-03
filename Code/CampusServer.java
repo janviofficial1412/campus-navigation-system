@@ -3,6 +3,7 @@ package Code;
 import Code.RouteFinder;
 import com.sun.net.httpserver.HttpServer;
 import com.sun.net.httpserver.HttpExchange;
+import java.util.concurrent.Executors;
 
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
@@ -179,6 +180,7 @@ public class CampusServer {
 
         });
 
+        server.setExecutor(Executors.newFixedThreadPool(10));
         server.start();
     }
 

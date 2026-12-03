@@ -4,10 +4,10 @@ import java.util.List;
 
 public class RouteService {
 
-    private final FloydWarshallRouter router;
+    private final RoutingAlgorithm router;
 
     public RouteService() {
-        router = new FloydWarshallRouter();
+        router = new AStarRouter();
     }
 
     public RouteFinder.RouteResult findRoute(
