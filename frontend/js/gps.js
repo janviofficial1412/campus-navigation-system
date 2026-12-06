@@ -73,8 +73,6 @@ export function startNavigation() {
             // Calculate the route from the user's current location
             if (!routeInitialized && !routeRequestInProgress) {
 
-                routeRequestInProgress = true;
-
                 const nearest = findNearestJunction(latitude, longitude);
 
                 console.log(
@@ -84,6 +82,21 @@ export function startNavigation() {
                     nearest.distance,
                     "metres"
                 );
+                // Reject inaccurate GPS readings
+                if (position.coords.accuracy > 50) {
+                    document.getElementById("routeResult").textContent =
+                        "GPS accuracy is too low. Waiting for a better location signal.";
+                    return;
+                }
+
+                // Reject locations too far from mapped campus junctions
+                if (nearest.distance > 150) {
+                    document.getElementById("routeResult").textContent =
+                        "You appear to be outside the mapped campus area.";
+                    return;
+                }
+
+                routeRequestInProgress = true;
 
                 try {
 
@@ -150,7 +163,7 @@ export function startNavigation() {
             );
 
             // Check whether user has moved off the route
-            detectOffRoute(distanceFromRoute);
+            detectOffRoute(distanceFromRoute, position.coords.accuracy);
 
             // Update next-turn instruction
             updateTurnInstruction();
