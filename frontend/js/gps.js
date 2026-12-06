@@ -1,7 +1,7 @@
 import { map } from './map.js';
 import { navigationState } from './state.js';
 
-import { findNearestJunction } from './config.js';
+import { API_BASE_URL, findNearestJunction } from './config.js';
 import { drawRoute } from './routing.js';
 
 import {
@@ -101,7 +101,7 @@ export function startNavigation() {
                 try {
 
                     const response = await fetch(
-                        `http://localhost:8080/reroute?junction=${encodeURIComponent(nearest.junction)}&destination=${encodeURIComponent(destination)}`
+                        `${API_BASE_URL}/reroute?junction=${encodeURIComponent(nearest.junction)}&destination=${encodeURIComponent(destination)}`
                     );
 
                     if (!response.ok) {

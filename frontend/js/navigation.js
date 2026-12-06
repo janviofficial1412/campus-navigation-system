@@ -1,5 +1,5 @@
-import { junctionCoordinates } from './config.js';
-import { map, routeLayer } from './map.js';
+import { API_BASE_URL, junctionCoordinates } from './config.js';
+import { map } from './map.js';
 import { navigationState } from './state.js';
 import { renderRemainingRoute, drawRoute } from './routing.js';
 
@@ -316,7 +316,7 @@ async function rerouteFromCurrentLocation(accuracy) {
         }
 
         const response = await fetch(
-            `http://localhost:8080/reroute?junction=${encodeURIComponent(nearestJunction)}&destination=${encodeURIComponent(navigationState.activeDestination)}`
+            `${API_BASE_URL}/reroute?junction=${encodeURIComponent(nearest.junction)}&destination=${encodeURIComponent(destination)}`
         );
 
         if (!response.ok) {

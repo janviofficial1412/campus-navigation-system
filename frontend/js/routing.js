@@ -1,4 +1,5 @@
 import {
+    API_BASE_URL,
     locations,
     junctionCoordinates,
     buildingEntrances,
@@ -89,7 +90,7 @@ export function initializeRouteSearch(startGpsNavigation) {
         try {
 
             const response = await fetch(
-                `http://localhost:8080/route?source=${encodeURIComponent(source)}&destination=${encodeURIComponent(destination)}`
+                `${API_BASE_URL}/route?source=${encodeURIComponent(source)}&destination=${encodeURIComponent(destination)}`
             );
 
             const data = await response.json();
