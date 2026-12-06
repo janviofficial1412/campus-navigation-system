@@ -1,3 +1,5 @@
+export const API_BASE_URL = "http://localhost:8080";
+
 // All campus locations
 export const locations = [
     "Main Building (Block 0)",
