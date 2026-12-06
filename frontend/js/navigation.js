@@ -97,7 +97,10 @@ export function updateRouteProgress(currentLocation, accuracy) {
     }
 
     // Accept progress only when GPS is reasonably close to the route
-    const allowedDistance = Math.max(25, (accuracy || 0) * 1.5);
+    const allowedDistance = Math.min(
+        60,
+        Math.max(25, (accuracy || 0) * 1.5)
+    );
 
     if (
         closestDistance <= allowedDistance &&
@@ -215,6 +218,8 @@ export function checkDestinationArrival(currentLocation, accuracy) {
         const directionBox =
             document.getElementById("nextDirection");
 
+        if (!directionBox) return;
+
         directionBox.textContent =
             "🏁 You've reached your destination!";
     }
@@ -222,18 +227,25 @@ export function checkDestinationArrival(currentLocation, accuracy) {
 
 
 // Wrong-turn / Off-route Detection
-export function detectOffRoute(distanceFromRoute) {
+export function detectOffRoute(distanceFromRoute, accuracy) {
 
     if (
         !navigationState.activeDestination ||
         navigationState.destinationReached ||
         navigationState.rerouteInProgress ||
-        !Number.isFinite(distanceFromRoute)
+        !Number.isFinite(distanceFromRoute) ||
+        !Number.isFinite(accuracy) ||
+        accuracy > 50
     ) {
         return;
     }
 
-    if (distanceFromRoute > 25) {
+    const allowedDistance = Math.min(
+        60,
+        Math.max(25, (accuracy || 0) * 1.5)
+    );
+
+    if (distanceFromRoute > allowedDistance){
         navigationState.offRouteCount++;
     } else {
         navigationState.offRouteCount = 0;
@@ -243,13 +255,13 @@ export function detectOffRoute(distanceFromRoute) {
     if (navigationState.offRouteCount >= 3) {
 
         navigationState.offRouteCount = 0;
-        rerouteFromCurrentLocation();
+        rerouteFromCurrentLocation(accuracy);
     }
 }
 
 
 // Request a new route from the nearest junction
-async function rerouteFromCurrentLocation() {
+async function rerouteFromCurrentLocation(accuracy) {
 
     if (
         !navigationState.activeDestination ||
@@ -288,7 +300,12 @@ async function rerouteFromCurrentLocation() {
         );
 
         // Only reroute if reasonably close to a known junction
-        if (shortestDistance > 30) {
+        const allowedDistance = Math.min(
+            60,
+            Math.max(30, (accuracy || 0) * 1.5)
+        );
+
+        if (shortestDistance > allowedDistance) {
 
             console.log("No nearby junction for safe rerouting.");
 
@@ -302,7 +319,15 @@ async function rerouteFromCurrentLocation() {
             `http://localhost:8080/reroute?junction=${encodeURIComponent(nearestJunction)}&destination=${encodeURIComponent(navigationState.activeDestination)}`
         );
 
+        if (!response.ok) {
+            throw new Error("Rerouting request failed.");
+        }
+
         const data = await response.json();
+
+        if (!data.path || data.path.length === 0) {
+            throw new Error("No valid route returned by the server.");
+        }
 
         if (data.error) {
 
@@ -336,8 +361,12 @@ async function rerouteFromCurrentLocation() {
 
         console.error("Rerouting failed:", error);
 
-        document.getElementById("nextDirection").textContent =
-            "⚠️ Rerouting failed. Please continue towards the nearest junction.";
+        const directionBox = document.getElementById("nextDirection");
+
+        if (directionBox) {
+            directionBox.textContent =
+                "🔄 Rerouting... Finding a new shortest route.";
+        }
 
     } finally {
         navigationState.rerouteInProgress = false;
