@@ -1,8 +1,7 @@
-package Code;
+package Code.backend;
 
-import Code.RouteFinder;
 import com.sun.net.httpserver.HttpServer;
-import com.sun.net.httpserver.HttpExchange;
+
 import java.util.concurrent.Executors;
 
 import java.net.InetSocketAddress;
@@ -39,8 +38,16 @@ public class CampusServer {
                     "Access-Control-Allow-Headers", "Content-Type"
             );
 
-            if (exchange.getRequestMethod().equals("OPTIONS")) {
+            String method = exchange.getRequestMethod();
+
+            if (method.equals("OPTIONS")) {
                 exchange.sendResponseHeaders(204, -1);
+                return;
+            }
+
+            if (!method.equals("GET")) {
+                exchange.getResponseHeaders().set("Allow", "GET, OPTIONS");
+                exchange.sendResponseHeaders(405, -1);
                 return;
             }
 
@@ -66,6 +73,25 @@ public class CampusServer {
                 String source = params.get("source");
                 String destination = params.get("destination");
 
+                if (source == null || source.isBlank() ||
+                        destination == null || destination.isBlank()) {
+
+                    String error = "{\"error\":\"Source and destination are required\"}";
+                    byte[] bytes = error.getBytes(StandardCharsets.UTF_8);
+
+                    exchange.getResponseHeaders().set(
+                            "Content-Type", "application/json; charset=UTF-8"
+                    );
+
+                    exchange.sendResponseHeaders(400, bytes.length);
+
+                    try (OutputStream os = exchange.getResponseBody()) {
+                        os.write(bytes);
+                    }
+
+                    return;
+                }
+
                 RouteFinder.RouteResult result =
                         RouteFinder.findRoute(source, destination);
 
@@ -88,7 +114,9 @@ public class CampusServer {
 
                 byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
 
-                exchange.sendResponseHeaders(200, bytes.length);
+                int statusCode = (result == null) ? 422 : 200;
+
+                exchange.sendResponseHeaders(statusCode, bytes.length);
 
                 try (OutputStream os = exchange.getResponseBody()) {
                     os.write(bytes);
@@ -99,6 +127,10 @@ public class CampusServer {
 
                 String error = "{\"error\":\"Server error\"}";
                 byte[] bytes = error.getBytes(StandardCharsets.UTF_8);
+
+                exchange.getResponseHeaders().set(
+                        "Content-Type", "application/json; charset=UTF-8"
+                );
 
                 exchange.sendResponseHeaders(500, bytes.length);
 
@@ -123,8 +155,16 @@ public class CampusServer {
                     "Access-Control-Allow-Headers", "Content-Type"
             );
 
-            if (exchange.getRequestMethod().equals("OPTIONS")) {
+            String method = exchange.getRequestMethod();
+
+            if (method.equals("OPTIONS")) {
                 exchange.sendResponseHeaders(204, -1);
+                return;
+            }
+
+            if (!method.equals("GET")) {
+                exchange.getResponseHeaders().set("Allow", "GET, OPTIONS");
+                exchange.sendResponseHeaders(405, -1);
                 return;
             }
 
@@ -149,6 +189,25 @@ public class CampusServer {
                 String junction = params.get("junction");
                 String destination = params.get("destination");
 
+                if (junction == null || junction.isBlank() ||
+                        destination == null || destination.isBlank()) {
+
+                    String error = "{\"error\":\"Junction and destination are required\"}";
+                    byte[] bytes = error.getBytes(StandardCharsets.UTF_8);
+
+                    exchange.getResponseHeaders().set(
+                            "Content-Type", "application/json; charset=UTF-8"
+                    );
+
+                    exchange.sendResponseHeaders(400, bytes.length);
+
+                    try (OutputStream os = exchange.getResponseBody()) {
+                        os.write(bytes);
+                    }
+
+                    return;
+                }
+
                 RouteFinder.RouteResult result =
                         RouteFinder.findReroute(junction, destination);
 
@@ -171,7 +230,9 @@ public class CampusServer {
 
                 byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
 
-                exchange.sendResponseHeaders(200, bytes.length);
+                int statusCode = (result == null) ? 422 : 200;
+
+                exchange.sendResponseHeaders(statusCode, bytes.length);
 
                 try (OutputStream os = exchange.getResponseBody()) {
                     os.write(bytes);
@@ -179,7 +240,18 @@ public class CampusServer {
 
             } catch (Exception e) {
                 e.printStackTrace();
-                exchange.sendResponseHeaders(500, -1);
+                String error = "{\"error\":\"Server error\"}";
+                byte[] bytes = error.getBytes(StandardCharsets.UTF_8);
+
+                exchange.getResponseHeaders().set(
+                        "Content-Type", "application/json; charset=UTF-8"
+                );
+
+                exchange.sendResponseHeaders(500, bytes.length);
+
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(bytes);
+                }
             }
 
         });

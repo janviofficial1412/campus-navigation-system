@@ -1,4 +1,4 @@
-package Code;
+package Code.backend;
 
 import java.net.URI;
 import java.net.http.HttpClient;

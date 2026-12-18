@@ -1,4 +1,4 @@
-package Code;
+package Code.backend;
 
 import java.util.Map;
 
@@ -73,7 +73,7 @@ public class CampusCoordinates {
         }
 
         final double EARTH_RADIUS = 6371000;
-        final double SCALE_FACTOR = 0.69;
+        final double SCALE_FACTOR = 0.65;
 
         double lat1 = Math.toRadians(start[0]);
         double lon1 = Math.toRadians(start[1]);

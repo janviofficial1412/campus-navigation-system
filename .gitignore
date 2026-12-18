@@ -24,3 +24,10 @@ Thumbs.db
 
 # IntelliJ compiled output
 out/
+
+# Angular frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+out21/

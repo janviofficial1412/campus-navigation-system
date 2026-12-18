@@ -1,4 +1,4 @@
-package Code;
+package Code.backend;
 
 import java.util.*;
 
@@ -6,8 +6,8 @@ public class CampusGraph {
 
     // Represents a connection between two junctions
     public static class Edge {
-        String destination;
-        int distance;
+        final String destination;
+        final int distance;
 
         public Edge(String destination, int distance) {
             this.destination = destination;
@@ -16,27 +16,94 @@ public class CampusGraph {
     }
 
     // Campus graph and building locations
-    public static Map<String, List<Edge>> graph = new HashMap<>();
-    public static Map<String, List<String>> locations = new HashMap<>();
+    private static final Map<String, List<Edge>> GRAPH_DATA = new HashMap<>();
+    private static final Map<String, List<String>> LOCATION_DATA = new HashMap<>();
+
+    public static final Map<String, List<Edge>> graph =
+            Collections.unmodifiableMap(GRAPH_DATA);
+
+    public static final Map<String, List<String>> locations =
+            Collections.unmodifiableMap(LOCATION_DATA);
 
     // Add a building or location
-    static void addLocation(String name, String... junctions) {
-        locations.put(name, Arrays.asList(junctions));
+    private static void addLocation(String name, String... junctions) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Location name cannot be blank");
+        }
+
+        Objects.requireNonNull(junctions);
+
+        if (junctions.length == 0) {
+            throw new IllegalArgumentException(
+                    "A location must have at least one entrance"
+            );
+        }
+
+        List<String> entrances = List.copyOf(Arrays.asList(junctions));
+
+        for (String entrance : entrances) {
+            if (!GRAPH_DATA.containsKey(entrance)) {
+                throw new IllegalArgumentException(
+                        "Unknown entrance: " + entrance
+                );
+            }
+        }
+
+        if (LOCATION_DATA.putIfAbsent(name, entrances) != null) {
+            throw new IllegalArgumentException("Duplicate location: " + name);
+        }
     }
 
     // Add a junction
-    static void addJunction(String junction) {
-        graph.putIfAbsent(junction, new ArrayList<>());
+    private static void addJunction(String junction) {
+        if (junction == null || junction.isBlank()) {
+            throw new IllegalArgumentException("Invalid junction ID");
+        }
+
+        GRAPH_DATA.putIfAbsent(junction, new ArrayList<>());
     }
 
     // Add an undirected connection
-    static void addEdge(String u, String v, int distance) {
+    private static void addEdge(String u, String v, int distance) {
 
-        graph.putIfAbsent(u, new ArrayList<>());
-        graph.putIfAbsent(v, new ArrayList<>());
+        if (u == null || u.isBlank() || v == null || v.isBlank()) {
+            throw new IllegalArgumentException("Invalid vertex ID");
+        }
 
-        graph.get(u).add(new Edge(v, distance));
-        graph.get(v).add(new Edge(u, distance));
+        if (u.equals(v)) {
+            throw new IllegalArgumentException("Self-connections are not allowed");
+        }
+
+        if (distance <= 0) {
+            throw new IllegalArgumentException("Distance must be positive");
+        }
+
+        boolean duplicate = false;
+
+        if (GRAPH_DATA.containsKey(u)) {
+            duplicate = GRAPH_DATA.get(u).stream()
+                    .anyMatch(edge -> edge.destination.equals(v));
+        }
+
+        if (!duplicate && GRAPH_DATA.containsKey(v)) {
+            duplicate = GRAPH_DATA.get(v).stream()
+                    .anyMatch(edge -> edge.destination.equals(u));
+        }
+
+        if (duplicate) {
+            throw new IllegalArgumentException("Duplicate edge: " + u + " - " + v);
+        }
+
+        GRAPH_DATA.putIfAbsent(u, new ArrayList<>());
+        GRAPH_DATA.putIfAbsent(v, new ArrayList<>());
+
+        GRAPH_DATA.get(u).add(new Edge(v, distance));
+        GRAPH_DATA.get(v).add(new Edge(u, distance));
+    }
+
+    private static void makeGraphReadOnly() {
+
+        GRAPH_DATA.replaceAll((vertex, edges) -> List.copyOf(edges));
     }
 
     // Initialize the complete campus graph
@@ -168,5 +235,7 @@ public class CampusGraph {
         addLocation("Hostel A", "E28");
         addLocation("Hostel B", "E29");
         addLocation("Hostel C", "E30");
+
+        makeGraphReadOnly();
     }
 }
