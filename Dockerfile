@@ -15,4 +15,4 @@ COPY --from=build /app/out ./out
 
 EXPOSE 8080
 
-CMD ["java", "-cp", "out", "Code.Main"]
+CMD ["java", "-cp", "out", "Code.backend.Main"]
