@@ -274,9 +274,9 @@ export class CampusMapRendererService {
     }
 
     if (coordinates.length < 2) return false;
-    this.activeRouteCoordinates = [...coordinates];
-
     this.clearRoute();
+
+    this.activeRouteCoordinates = [...coordinates];
 
     const startElement = document.createElement('div');
     startElement.className = 'route-start-marker';

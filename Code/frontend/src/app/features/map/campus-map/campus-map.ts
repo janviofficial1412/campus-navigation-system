@@ -9,25 +9,21 @@ import { ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GpsLocationService, GPSPosition } from '../../../core/services/gps-location.service';
 import { CampusMapRendererService } from '../../../core/services/campus-map-renderer.service';
+import { ReroutingService } from '../../../core/services/rerouting.service';
 
 import {
   Map,
   Marker,
-  Popup,
-  NavigationControl,
-  setWorkerUrl
 } from 'maplibre-gl';
 
 import { Subscription } from 'rxjs';
 
-import { CAMPUS_NODES } from '../../../core/data/campus-nodes.data';
 import { CAMPUS_LOCATIONS } from '../../../core/data/campus-locations.data';
 
 import { CampusLocation } from '../../../core/models/campus-location.model';
 import { RouteResponse } from '../../../core/models/route-response.model';
 
 import { RouteApiService } from '../../../core/services/route-api.service';
-import { CAMPUS_PATH_WAYPOINTS } from '../../../core/data/campus-path-waypoints.data';
 
 @Component({
   selector: 'app-campus-map',
@@ -55,6 +51,12 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
   private userMarker?: Marker;
   private gpsRouteInitialized = false;
   private gpsRouteRequestInProgress = false;
+  remainingDistance: number | null = null;
+  travelledDistance = 0;
+  private rerouteInProgress = false;
+
+  private lastProgressDistance = 0;
+  private offRouteCount = 0;
 
   constructor(
     private routeApi: RouteApiService,
@@ -156,8 +158,12 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  private clearRoute(): void {
+  clearRoute(): void {
     this.mapRenderer.clearRoute();
+
+    this.lastProgressDistance = 0;
+    this.travelledDistance = 0;
+    this.remainingDistance = null;
   }
 
   swapLocations(): void {
@@ -190,6 +196,10 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     this.gpsRouteInitialized = false;
     this.gpsRouteRequestInProgress = false;
 
+    this.lastProgressDistance = 0;
+    this.travelledDistance = 0;
+    this.remainingDistance = null;
+
     this.gpsSubscription = this.gpsLocationService
       .watchLocation()
       .subscribe({
@@ -197,6 +207,28 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
         next: (position: GPSPosition) => {
 
           this.updateUserMarker(position);
+
+          if (this.gpsRouteInitialized && position.accuracy <= 50) {
+            const progress = this.navigationService.calculateRouteProgress(
+              position.latitude,
+              position.longitude,
+              this.mapRenderer.getActiveRouteCoordinates()
+            );
+
+            if (progress && progress.distanceFromRoute > 30) {
+              this.offRouteCount++;
+
+              if (this.offRouteCount === 3) {
+                console.log(
+                  'Off-route confirmed:',
+                  Math.round(progress.distanceFromRoute),
+                  'metres'
+                );
+              }
+            } else {
+              this.offRouteCount = 0;
+            }
+          }
 
           if (position.accuracy > 50) {
             this.routeStatus = 'Waiting for better GPS accuracy...';
@@ -321,6 +353,43 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
     this.userMarker?.remove();
     this.userMarker = undefined;
+  }
+
+  private updateRouteProgress(position: GPSPosition): void {
+
+    const coordinates = this.mapRenderer.getActiveRouteCoordinates();
+
+    const progress = this.navigationService.calculateRouteProgress(
+      position.latitude,
+      position.longitude,
+      coordinates
+    );
+
+    if (!progress) return;
+
+    // Prevent GPS fluctuations from moving progress backwards.
+    this.lastProgressDistance = Math.max(
+      this.lastProgressDistance,
+      progress.travelledDistance
+    );
+
+    this.travelledDistance = this.lastProgressDistance;
+
+    const totalDistance =
+      progress.travelledDistance + progress.remainingDistance;
+
+    this.remainingDistance = Math.max(
+      0,
+      totalDistance - this.lastProgressDistance
+    );
+
+    this.cdr.detectChanges();
+
+    console.log('Route progress:', {
+      travelled: Math.round(this.travelledDistance),
+      remaining: Math.round(this.remainingDistance),
+      distanceFromRoute: Math.round(progress.distanceFromRoute)
+    });
   }
 
   ngOnDestroy(): void {

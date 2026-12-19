@@ -58,6 +58,13 @@
   </p>
   }
 
+  @if (source === 'Your Location' && remainingDistance !== null) {
+  <div class="route-progress">
+    <p>Travelled: {{ travelledDistance.toFixed(0) }} metres</p>
+    <p>Remaining: {{ remainingDistance.toFixed(0) }} metres</p>
+  </div>
+  }
+
 </div>
 
 <div id="campus-map"></div>
