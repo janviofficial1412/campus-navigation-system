@@ -4,8 +4,12 @@
 
   <label for="source">Starting location</label>
 
-  <select id="source" [(ngModel)]="source">
+  <select
+    id="source"
+    [(ngModel)]="source"
+    (ngModelChange)="onSourceChange()">
     <option value="">Choose starting location</option>
+    <option value="Your Location">📍 Your Location</option>
 
     @for (location of locations; track location.name) {
     <option [value]="location.name">
