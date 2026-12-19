@@ -6,9 +6,14 @@ import {
 
 import {
   Map,
+  Marker,
+  Popup,
   NavigationControl,
   setWorkerUrl
 } from 'maplibre-gl';
+
+import { CAMPUS_NODES } from '../../../core/data/campus-nodes.data';
+import { CAMPUS_LOCATIONS } from '../../../core/data/campus-locations.data';
 
 @Component({
   selector: 'app-campus-map',
@@ -20,9 +25,9 @@ import {
 export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
   private map!: Map;
+  private markers: Marker[] = [];
 
   ngAfterViewInit(): void {
-    const startTime = performance.now();
 
     setWorkerUrl(
       new URL('maplibre-gl-worker.mjs', document.baseURI).href
@@ -39,6 +44,11 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       maxTileCacheSize: 100,
       fadeDuration: 0,
       refreshExpiredTiles: false,
+
+      maxBounds: [
+        [72.5370, 23.0253],
+        [72.5567, 23.0433]
+      ]
     });
 
     this.map.addControl(
@@ -49,42 +59,75 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     );
 
     this.map.on('load', () => {
-
-      console.log('MAP LOADED');
-
-      console.log(
-        'Available sources:',
-        this.map.getStyle().sources
-      );
-
-      const buildingLayers = this.map.getStyle().layers.filter(
-        layer =>
-          'source-layer' in layer &&
-          layer['source-layer'] === 'building'
-      );
-
-      console.log(
-        'Building layers:',
-        buildingLayers
-      );
-
+      this.addCampusMarkers();
     });
-
-    console.log(
-      'Map load time:',
-      ((performance.now() - startTime) / 1000).toFixed(2),
-      'seconds'
-    );
 
     this.map.on('error', (event) => {
       console.error('MAP ERROR:', event.error);
     });
+  }
 
+  private addCampusMarkers(): void {
+
+    const displayedLocations = new Set<string>();
+
+    Object.values(CAMPUS_NODES).forEach(node => {
+
+      // Junctions are used internally for routing only.
+      if (node.type === 'junction') return;
+
+      const location = CAMPUS_LOCATIONS.find(
+        item => item.connectedNodes.includes(node.id)
+      );
+
+      if (!location) return;
+
+      // Display each building/location only once.
+      if (displayedLocations.has(location.name)) return;
+
+      displayedLocations.add(location.name);
+
+      const element = document.createElement('div');
+
+      element.className = 'entrance-marker';
+      element.textContent = location.name;
+
+      const popupContent = document.createElement('div');
+
+      const title = document.createElement('strong');
+      title.textContent = location.name;
+
+      popupContent.appendChild(title);
+
+      const popup = new Popup({
+        offset: 18,
+        closeButton: true
+      }).setDOMContent(popupContent);
+
+      const marker = new Marker({
+        element,
+        anchor: 'center'
+      })
+        .setLngLat([
+          node.coordinates.longitude,
+          node.coordinates.latitude
+        ])
+        .setPopup(popup)
+        .addTo(this.map);
+
+      this.markers.push(marker);
+    });
+
+    console.log(
+      `Added ${this.markers.length} campus location markers`
+    );
   }
 
   ngOnDestroy(): void {
+    this.markers.forEach(marker => marker.remove());
     this.map?.remove();
   }
 }
+
 
 

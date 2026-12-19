@@ -5,3 +5,22 @@
   border-radius: 12px;
   overflow: hidden;
 }
+
+:host ::ng-deep .entrance-marker {
+  background: #2563eb !important;
+  color: #ffffff !important;
+  padding: 7px 12px;
+  border: 2px solid #ffffff;
+  border-radius: 6px;
+  width: max-content;
+  max-width: 160px;
+  height: auto;
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: normal;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
