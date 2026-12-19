@@ -95,12 +95,96 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     );
 
     this.map.on('load', () => {
+      this.applyColorfulMapStyle();
       this.addCampusMarkers();
     });
+
 
     this.map.on('error', (event) => {
       console.error('MAP ERROR:', event.error);
     });
+  }
+
+  private applyColorfulMapStyle(): void {
+
+    // Background and ground
+    this.map.setPaintProperty('background', 'background-color', '#f3f1e9');
+
+    // Green areas
+    this.map.setPaintProperty('park', 'fill-color', '#b8dfa5');
+    this.map.setPaintProperty('landcover_grass', 'fill-color', '#c9e8b5');
+    this.map.setPaintProperty('landcover_wood', 'fill-color', '#a9d19a');
+
+    // Residential and institutional areas
+    this.map.setPaintProperty('landuse_residential', 'fill-color', '#eee9df');
+    this.map.setPaintProperty('landuse_school', 'fill-color', '#f5e6b8');
+    this.map.setPaintProperty('landuse_hospital', 'fill-color', '#f4d6d6');
+    this.map.setPaintProperty('landuse_pitch', 'fill-color', '#a9d99a');
+
+    // Water
+    this.map.setPaintProperty('water', 'fill-color', '#a9d5ed');
+    this.map.setPaintProperty('waterway_river', 'line-color', '#8bc9e8');
+    this.map.setPaintProperty('waterway_other', 'line-color', '#a9d5ed');
+
+    // Sand
+    this.map.setPaintProperty('landcover_sand', 'fill-color', '#eadbb5');
+
+    // Building footprints
+    this.map.setPaintProperty('building', 'fill-color', '#e6d8c7');
+
+    // 3D buildings
+    this.map.setPaintProperty('building-3d', 'fill-extrusion-color', '#dfc5a8');
+    this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', 1);
+
+    // Road surfaces
+    const roadLayers = [
+      'road_motorway_link',
+      'road_service_track',
+      'road_link',
+      'road_minor',
+      'road_secondary_tertiary',
+      'road_trunk_primary',
+      'road_motorway',
+      'bridge_motorway_link',
+      'bridge_service_track',
+      'bridge_link',
+      'bridge_street',
+      'bridge_secondary_tertiary',
+      'bridge_trunk_primary',
+      'bridge_motorway'
+    ];
+
+    roadLayers.forEach(layer => {
+      if (this.map.getLayer(layer)) {
+        this.map.setPaintProperty(layer, 'line-color', '#ffffff');
+      }
+    });
+
+    // Road outlines
+    const roadCasings = [
+      'road_motorway_link_casing',
+      'road_service_track_casing',
+      'road_link_casing',
+      'road_minor_casing',
+      'road_secondary_tertiary_casing',
+      'road_trunk_primary_casing',
+      'road_motorway_casing',
+      'bridge_motorway_link_casing',
+      'bridge_service_track_casing',
+      'bridge_link_casing',
+      'bridge_street_casing',
+      'bridge_secondary_tertiary_casing',
+      'bridge_trunk_primary_casing',
+      'bridge_motorway_casing'
+    ];
+
+    roadCasings.forEach(layer => {
+      if (this.map.getLayer(layer)) {
+        this.map.setPaintProperty(layer, 'line-color', '#d8d5ce');
+      }
+    });
+
+    console.log('Colourful campus map theme applied.');
   }
 
   private addCampusMarkers(): void {
