@@ -1,1 +1,59 @@
+<div class="route-panel">
+
+  <h2>Campus Navigation</h2>
+
+  <label for="source">Starting location</label>
+
+  <select id="source" [(ngModel)]="source">
+    <option value="">Choose starting location</option>
+
+    @for (location of locations; track location.name) {
+    <option [value]="location.name">
+      {{ location.name }}
+    </option>
+    }
+  </select>
+
+  <button
+    type="button"
+    class="swap-button"
+    (click)="swapLocations()"
+    [disabled]="!source || !destination">
+
+    ⇅ Swap locations
+
+  </button>
+
+  <label for="destination">Destination</label>
+
+  <select id="destination" [(ngModel)]="destination">
+    <option value="">Choose destination</option>
+
+    @for (location of locations; track location.name) {
+    <option [value]="location.name">
+      {{ location.name }}
+    </option>
+    }
+  </select>
+
+  <button
+    (click)="findRoute()"
+    [disabled]="loading">
+
+    {{ loading ? 'Finding route...' : 'Find Route' }}
+
+  </button>
+
+  @if (routeStatus) {
+  <p class="route-status">{{ routeStatus }}</p>
+  }
+
+  @if (routeDistance !== null) {
+  <p class="route-distance">
+    Distance: {{ routeDistance }} metres
+  </p>
+  }
+
+</div>
+
 <div id="campus-map"></div>

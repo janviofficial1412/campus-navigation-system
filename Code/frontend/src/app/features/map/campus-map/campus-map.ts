@@ -4,28 +4,58 @@ import {
   OnDestroy
 } from '@angular/core';
 
+import { FormsModule } from '@angular/forms';
+
 import {
   Map,
   Marker,
   Popup,
   NavigationControl,
+  LngLatBounds,
   setWorkerUrl
 } from 'maplibre-gl';
+
+import { Subscription } from 'rxjs';
 
 import { CAMPUS_NODES } from '../../../core/data/campus-nodes.data';
 import { CAMPUS_LOCATIONS } from '../../../core/data/campus-locations.data';
 
+import { CampusLocation } from '../../../core/models/campus-location.model';
+import { RouteResponse } from '../../../core/models/route-response.model';
+
+import { RouteApiService } from '../../../core/services/route-api.service';
+import { CAMPUS_PATH_WAYPOINTS } from '../../../core/data/campus-path-waypoints.data';
+
 @Component({
   selector: 'app-campus-map',
   standalone: true,
-  imports: [],
+  imports: [FormsModule],
   templateUrl: './campus-map.html',
   styleUrl: './campus-map.scss'
 })
 export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
   private map!: Map;
+
   private markers: Marker[] = [];
+  private routeMarkers: Marker[] = [];
+
+  private routeSubscription?: Subscription;
+
+  locations: CampusLocation[] = CAMPUS_LOCATIONS;
+
+  source = '';
+  destination = '';
+
+  routeDistance: number | null = null;
+  routeStatus = '';
+  loading = false;
+
+  private readonly routeSourceId = 'campus-route';
+  private readonly routeLayerId = 'campus-route-line';
+  private readonly routeOutlineLayerId = 'campus-route-outline';
+
+  constructor(private routeApi: RouteApiService) {}
 
   ngAfterViewInit(): void {
 
@@ -35,12 +65,16 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
     this.map = new Map({
       container: 'campus-map',
+
       style: 'https://tiles.openfreemap.org/styles/liberty',
+
       center: [72.546833, 23.034320],
+
       zoom: 16,
       pitch: 60,
       bearing: -20,
       maxPitch: 85,
+
       maxTileCacheSize: 100,
       fadeDuration: 0,
       refreshExpiredTiles: false,
@@ -48,7 +82,9 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       maxBounds: [
         [72.5370, 23.0253],
         [72.5567, 23.0433]
-      ]
+      ],
+      renderWorldCopies: false,
+      minZoom: 17.0,
     });
 
     this.map.addControl(
@@ -73,7 +109,6 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
     Object.values(CAMPUS_NODES).forEach(node => {
 
-      // Junctions are used internally for routing only.
       if (node.type === 'junction') return;
 
       const location = CAMPUS_LOCATIONS.find(
@@ -82,7 +117,6 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
       if (!location) return;
 
-      // Display each building/location only once.
       if (displayedLocations.has(location.name)) return;
 
       displayedLocations.add(location.name);
@@ -123,9 +157,285 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     );
   }
 
+  findRoute(): void {
+
+    if (!this.source || !this.destination) {
+      this.routeStatus = 'Select both locations.';
+      return;
+    }
+
+    if (this.source === this.destination) {
+      this.routeStatus = 'Source and destination cannot be the same.';
+      return;
+    }
+
+    const sourceLocation = this.locations.find(
+      location => location.name === this.source
+    );
+
+    const destinationLocation = this.locations.find(
+      location => location.name === this.destination
+    );
+
+    if (!sourceLocation || !destinationLocation) {
+      this.routeStatus = 'Invalid location selected.';
+      return;
+    }
+
+    const sourceNode = sourceLocation.connectedNodes[0];
+    const destinationNode = destinationLocation.connectedNodes[0];
+
+    console.log('Source node:', sourceNode);
+    console.log('Destination node:', destinationNode);
+
+    this.routeSubscription?.unsubscribe();
+
+    this.loading = true;
+    this.routeStatus = 'Finding route...';
+    this.routeDistance = null;
+
+    this.clearRoute();
+
+    this.routeSubscription = this.routeApi
+      .getRoute(this.source, this.destination)
+      .subscribe({
+
+        next: (response: RouteResponse) => {
+
+          this.loading = false;
+
+          console.log('Backend route response:', response);
+
+          this.displayRoute(response);
+        },
+
+        error: (error) => {
+
+          console.error('Route request failed:', error);
+
+          this.loading = false;
+
+          this.routeStatus = 'Unable to find route. Please try again.';
+
+          this.clearRoute();
+        }
+
+      });
+  }
+
+  private displayRoute(response: RouteResponse): void {
+
+    if (!response || !Array.isArray(response.path)) {
+      console.error('Invalid backend route response:', response);
+      this.routeStatus = 'No route available for these locations.';
+      this.routeDistance = null;
+      return;
+    }
+
+    const routeNodes = response.path.map(nodeId => CAMPUS_NODES[nodeId]);
+
+    if (routeNodes.some(node => !node)) {
+      console.error('Unknown node in route:', response.path);
+      this.routeStatus = 'Invalid route received.';
+      this.routeDistance = null;
+      return;
+    }
+
+    const coordinates: [number, number][] = [];
+
+    const addCoordinate = (coordinate: [number, number]): void => {
+      const last = coordinates[coordinates.length - 1];
+
+      // Avoid duplicate consecutive coordinates.
+      if (
+        !last ||
+        last[0] !== coordinate[0] ||
+        last[1] !== coordinate[1]
+      ) {
+        coordinates.push(coordinate);
+      }
+    };
+
+    for (let i = 0; i < routeNodes.length; i++) {
+
+      const currentNode = routeNodes[i];
+
+      // Add actual junction/building entrance coordinate.
+      addCoordinate([
+        currentNode.coordinates.longitude,
+        currentNode.coordinates.latitude
+      ]);
+
+      // No segment after the final node.
+      if (i === routeNodes.length - 1) {
+        break;
+      }
+
+      const nextNodeId = response.path[i + 1];
+      const currentNodeId = response.path[i];
+
+      const forwardKey = `${currentNodeId}-${nextNodeId}`;
+      const reverseKey = `${nextNodeId}-${currentNodeId}`;
+
+      let waypoints = CAMPUS_PATH_WAYPOINTS[forwardKey];
+
+      // If travelling in reverse, reverse waypoint order.
+      if (!waypoints) {
+        waypoints = CAMPUS_PATH_WAYPOINTS[reverseKey]
+          ? [...CAMPUS_PATH_WAYPOINTS[reverseKey]].reverse()
+          : [];
+      }
+
+      // Legacy waypoints are [latitude, longitude].
+      // MapLibre requires [longitude, latitude].
+      for (const [latitude, longitude] of waypoints) {
+        addCoordinate([longitude, latitude]);
+      }
+    }
+
+    if (coordinates.length < 2) {
+      this.routeStatus = 'Invalid route received.';
+      this.routeDistance = null;
+      return;
+    }
+
+    // Remove previous route endpoint markers.
+    this.routeMarkers.forEach(marker => marker.remove());
+    this.routeMarkers = [];
+
+    // Starting point: blue circle.
+    const startElement = document.createElement('div');
+    startElement.className = 'route-start-marker';
+
+    // Destination: red Google Maps-style pin.
+    const endElement = document.createElement('div');
+    endElement.className = 'route-end-marker';
+
+    this.routeMarkers.push(
+      new Marker({
+        element: startElement,
+        rotationAlignment: 'viewport',
+        pitchAlignment: 'viewport'
+      })
+        .setLngLat(coordinates[0])
+        .addTo(this.map),
+
+      new Marker({
+        element: endElement,
+        rotationAlignment: 'viewport',
+        pitchAlignment: 'viewport'
+      })
+        .setLngLat(coordinates[coordinates.length - 1])
+        .addTo(this.map)
+    );
+
+    const routeData = {
+      type: 'Feature' as const,
+      properties: {},
+      geometry: {
+        type: 'LineString' as const,
+        coordinates
+      }
+    };
+
+    this.map.addSource(this.routeSourceId, {
+      type: 'geojson',
+      data: routeData
+    });
+
+    // White outline below the route.
+    this.map.addLayer({
+      id: this.routeOutlineLayerId,
+      type: 'line',
+      source: this.routeSourceId,
+
+      paint: {
+        'line-color': '#ffffff',
+        'line-width': 10,
+        'line-opacity': 0.9
+      },
+
+      layout: {
+        'line-cap': 'round',
+        'line-join': 'round'
+      }
+    });
+
+    // Main route line.
+    this.map.addLayer({
+      id: this.routeLayerId,
+      type: 'line',
+      source: this.routeSourceId,
+
+      paint: {
+        'line-color': '#2563eb',
+        'line-width': 6,
+        'line-opacity': 1
+      },
+
+      layout: {
+        'line-cap': 'round',
+        'line-join': 'round'
+      }
+    });
+
+    const bounds = coordinates.reduce(
+      (result, coordinate) => result.extend(coordinate),
+      new LngLatBounds(coordinates[0], coordinates[0])
+    );
+    this.routeDistance = response.distance;
+    this.routeStatus = 'Route found successfully.';
+    this.map.fitBounds(bounds, {
+      padding: 100,
+      maxZoom: 18,
+      duration: 1000
+    });
+  }
+
+  private clearRoute(): void {
+
+    this.routeMarkers.forEach(marker => marker.remove());
+    this.routeMarkers = [];
+
+    if (!this.map || !this.map.isStyleLoaded()) return;
+
+    if (this.map.getLayer(this.routeLayerId)) {
+      this.map.removeLayer(this.routeLayerId);
+    }
+
+    if (this.map.getLayer(this.routeOutlineLayerId)) {
+      this.map.removeLayer(this.routeOutlineLayerId);
+    }
+
+    if (this.map.getSource(this.routeSourceId)) {
+      this.map.removeSource(this.routeSourceId);
+    }
+  }
+
   ngOnDestroy(): void {
+
+    this.routeSubscription?.unsubscribe();
+
     this.markers.forEach(marker => marker.remove());
+
+    this.routeMarkers.forEach(marker => marker.remove());
+
     this.map?.remove();
+  }
+
+  swapLocations(): void {
+
+    const temp = this.source;
+    this.source = this.destination;
+    this.destination = temp;
+
+    this.routeSubscription?.unsubscribe();
+
+    this.loading = false;
+    this.clearRoute();
+
+    this.routeDistance = null;
+    this.routeStatus = '';
   }
 }
 

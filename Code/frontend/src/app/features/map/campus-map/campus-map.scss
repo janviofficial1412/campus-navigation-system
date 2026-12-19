@@ -24,3 +24,139 @@
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
+
+.route-panel {
+  position: absolute;
+  z-index: 100;
+  top: 20px;
+  left: 20px;
+  width: 280px;
+  padding: 18px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  font-family: Arial, sans-serif;
+
+  h2 {
+    margin: 0 0 16px;
+    font-size: 19px;
+    color: #172554;
+  }
+
+  label {
+    display: block;
+    margin: 12px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 7px;
+    background: #ffffff;
+    font-size: 13px;
+  }
+
+  button {
+    width: 100%;
+    margin-top: 16px;
+    padding: 11px;
+    border: none;
+    border-radius: 7px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+
+  .route-status {
+    margin: 12px 0 0;
+    font-size: 12px;
+    color: #475569;
+  }
+
+  .route-distance {
+    margin: 8px 0 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: #1d4ed8;
+  }
+}
+
+:host ::ng-deep .route-start-marker,
+:host ::ng-deep .route-end-marker {
+  width: 32px;
+  height: 32px;
+  border: 3px solid white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+:host ::ng-deep .route-start-marker {
+  width: 18px;
+  height: 18px;
+  background: #4285F4;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+:host ::ng-deep .route-end-marker {
+  width: 28px;
+  height: 28px;
+  background: #EA4335;
+  border: 2px solid #ffffff;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  position: relative;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+:host ::ng-deep .route-end-marker::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: #ffffff;
+  border-radius: 50%;
+  top: 7px;
+  left: 7px;
+}
+
+.swap-button {
+    position: relative;
+    z-index: 20;
+    pointer-events: auto;
+    cursor: pointer;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: right;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
