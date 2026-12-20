@@ -160,3 +160,79 @@
     cursor: not-allowed;
   }
 }
+
+/* Turn-by-turn navigation card */
+
+.navigation-instruction {
+  margin-top: 16px;
+  padding: 14px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+
+  .instruction-header {
+    margin-bottom: 12px;
+
+    span {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #64748b;
+    }
+  }
+
+  .instruction-content {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .turn-icon {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #2563eb;
+    color: white;
+    border-radius: 12px;
+    font-size: 32px;
+    font-weight: 700;
+  }
+
+  .instruction-details {
+    h3 {
+      margin: 0;
+      color: #172554;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    p {
+      margin: 5px 0;
+      color: #2563eb;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    small {
+      color: #64748b;
+      font-size: 11px;
+    }
+  }
+
+  .next-instruction {
+    margin-top: 14px;
+    padding-top: 10px;
+    border-top: 1px solid #bfdbfe;
+    color: #334155;
+    font-size: 12px;
+
+    span {
+      font-weight: 700;
+      color: #64748b;
+    }
+  }
+}

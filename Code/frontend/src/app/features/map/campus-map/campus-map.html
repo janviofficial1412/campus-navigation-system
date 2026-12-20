@@ -65,6 +65,53 @@
   </div>
   }
 
+  @if (instructionState.current) {
+  <div class="navigation-instruction">
+
+    <div class="instruction-header">
+      <span>UPCOMING TURN</span>
+    </div>
+
+    <div class="instruction-content">
+
+      <span class="turn-icon">
+        @switch (instructionState.current.type) {
+          @case ('left') {
+            ↰
+          }
+          @case ('right') {
+            ↱
+          }
+          @case ('uturn') {
+            ↶
+          }
+        }
+      </span>
+
+      <div class="instruction-details">
+        <h3>{{ instructionState.current.text }}</h3>
+
+        <p>
+          In {{ instructionState.distanceToTurn?.toFixed(0) }} metres
+        </p>
+
+        <small>
+          At {{ instructionState.current.junctionId }}
+        </small>
+      </div>
+
+    </div>
+
+    @if (instructionState.next) {
+    <div class="next-instruction">
+      <span>Then:</span>
+      {{ instructionState.next.text }}
+    </div>
+    }
+
+  </div>
+  }
+
 </div>
 
 <div id="campus-map"></div>

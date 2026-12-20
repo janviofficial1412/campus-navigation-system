@@ -5,6 +5,7 @@ import {
 } from '@angular/core';
 import { NavigationService } from '../../../core/services/navigation.service';
 import { ChangeDetectorRef } from '@angular/core';
+import { CAMPUS_NODES } from '../../../core/data/campus-nodes.data';
 
 import { FormsModule } from '@angular/forms';
 import { GpsLocationService, GPSPosition } from '../../../core/services/gps-location.service';
@@ -15,6 +16,8 @@ import {
   Map,
   Marker,
 } from 'maplibre-gl';
+import { TurnByTurnService } from '../../../core/services/turn-by-turn.service';
+import { NavigationInstructionState } from '../../../core/services/turn-by-turn.service';
 
 import { Subscription } from 'rxjs';
 
@@ -55,7 +58,11 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
   travelledDistance = 0;
 
   private lastProgressDistance = 0;
-  private offRouteCount = 0;
+  instructionState: NavigationInstructionState = {
+    current: null,
+    next: null,
+    distanceToTurn: null
+  };
 
   constructor(
     private routeApi: RouteApiService,
@@ -63,7 +70,8 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     private navigationService: NavigationService,
     private mapRenderer: CampusMapRendererService,
     private cdr: ChangeDetectorRef,
-    private reroutingService: ReroutingService
+    private reroutingService: ReroutingService,
+    private turnByTurnService: TurnByTurnService
   ) {}
 
   ngAfterViewInit(): void {
@@ -147,7 +155,6 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     this.routeDistance = response.distance;
     this.routeStatus = 'Route found successfully.';
 
-    // Update distance panel immediately
     this.cdr.detectChanges();
 
     const success = this.mapRenderer.renderRoute(response);
@@ -155,7 +162,18 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     if (!success) {
       this.routeStatus = 'Unable to display route.';
       this.routeDistance = null;
+      return;
     }
+
+    const coordinates = this.mapRenderer.getActiveRouteCoordinates();
+
+    this.turnByTurnService.generateInstructions(
+      response.path,
+      coordinates
+    );
+
+    this.instructionState =
+      this.turnByTurnService.getInstructionState(0);
   }
 
   clearRoute(): void {
@@ -244,9 +262,23 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
         if (!response) return;
 
         if (this.mapRenderer.renderRoute(response)) {
+
           this.clearRouteProgress();
+
           this.routeDistance = response.distance;
           this.routeStatus = 'Route updated successfully.';
+
+          const coordinates =
+            this.mapRenderer.getActiveRouteCoordinates();
+
+          this.turnByTurnService.generateInstructions(
+            response.path,
+            coordinates
+          );
+
+          this.instructionState =
+            this.turnByTurnService.getInstructionState(0);
+
         } else {
           this.routeStatus = 'Unable to display the new route.';
         }
@@ -359,6 +391,13 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     this.lastProgressDistance = 0;
     this.travelledDistance = 0;
     this.remainingDistance = null;
+    this.turnByTurnService.reset();
+
+    this.instructionState = {
+      current: null,
+      next: null,
+      distanceToTurn: null
+    };
   }
 
   private stopGPSTracking(): void {
@@ -398,6 +437,14 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       totalDistance - this.lastProgressDistance
     );
 
+    this.instructionState =
+      this.turnByTurnService.getInstructionState(
+        this.travelledDistance
+      );
+
+    // Update travelled and remaining route visualization.
+    this.mapRenderer.updateRouteProgress(progress);
+
     this.cdr.detectChanges();
 
     console.log('Route progress:', {
@@ -405,6 +452,46 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       remaining: Math.round(this.remainingDistance),
       distanceFromRoute: Math.round(progress.distanceFromRoute)
     });
+  }
+
+  private checkDestinationArrival(position: GPSPosition): boolean {
+
+    const destinationLocation = this.locations.find(
+      location => location.name === this.destination
+    );
+
+    if (!destinationLocation) {
+      return false;
+    }
+
+    const reached = destinationLocation.connectedNodes.some(nodeId => {
+
+      const node = CAMPUS_NODES[nodeId];
+
+      if (!node) {
+        return false;
+      }
+
+      return this.navigationService.hasReachedDestination(
+        position.latitude,
+        position.longitude,
+        [
+          node.coordinates.longitude,
+          node.coordinates.latitude
+        ],
+        position.accuracy
+      );
+
+    });
+
+    if (reached) {
+      this.routeStatus = `You have arrived at ${this.destination}.`;
+      this.gpsRouteInitialized = false;
+      this.stopGPSTracking();
+      this.cdr.detectChanges();
+    }
+
+    return reached;
   }
 
   ngOnDestroy(): void {
