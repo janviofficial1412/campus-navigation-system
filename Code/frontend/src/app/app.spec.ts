@@ -1,24 +1,36 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
+
 import { App } from './app';
+import { CampusMapRendererService } from './core/services/campus-map-renderer.service';
 
 describe('App', () => {
+
+  const mapMock = {
+    on: vi.fn()
+  };
+
+  const rendererMock = {
+    initialize: vi.fn().mockReturnValue(mapMock),
+    addCampusMarkers: vi.fn(),
+    destroy: vi.fn()
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-    })
-      .compileComponents();
+      providers: [
+        {
+          provide: CampusMapRendererService,
+          useValue: rendererMock
+        }
+      ]
+    }).compileComponents();
   });
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+    expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, campus-navigation');
-  });
 });

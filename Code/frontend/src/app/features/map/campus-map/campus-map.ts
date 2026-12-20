@@ -53,7 +53,6 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
   private gpsRouteRequestInProgress = false;
   remainingDistance: number | null = null;
   travelledDistance = 0;
-  private rerouteInProgress = false;
 
   private lastProgressDistance = 0;
   private offRouteCount = 0;
@@ -63,7 +62,8 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     private gpsLocationService: GpsLocationService,
     private navigationService: NavigationService,
     private mapRenderer: CampusMapRendererService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private reroutingService: ReroutingService
   ) {}
 
   ngAfterViewInit(): void {
@@ -192,13 +192,12 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
   private startGPSTracking(): void {
 
     this.stopGPSTracking();
-
+    this.reroutingService.reset();
     this.gpsRouteInitialized = false;
     this.gpsRouteRequestInProgress = false;
 
-    this.lastProgressDistance = 0;
-    this.travelledDistance = 0;
-    this.remainingDistance = null;
+    this.clearRouteProgress();
+    this.reroutingService.reset();
 
     this.gpsSubscription = this.gpsLocationService
       .watchLocation()
@@ -208,49 +207,59 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
           this.updateUserMarker(position);
 
-          if (this.gpsRouteInitialized && position.accuracy <= 50) {
-            const progress = this.navigationService.calculateRouteProgress(
-              position.latitude,
-              position.longitude,
-              this.mapRenderer.getActiveRouteCoordinates()
-            );
-
-            if (progress && progress.distanceFromRoute > 30) {
-              this.offRouteCount++;
-
-              if (this.offRouteCount === 3) {
-                console.log(
-                  'Off-route confirmed:',
-                  Math.round(progress.distanceFromRoute),
-                  'metres'
-                );
-              }
-            } else {
-              this.offRouteCount = 0;
-            }
-          }
-
           if (position.accuracy > 50) {
             this.routeStatus = 'Waiting for better GPS accuracy...';
             return;
           }
 
-          if (
-            !this.gpsRouteInitialized &&
-            !this.gpsRouteRequestInProgress
-          ) {
+          if (this.gpsRouteInitialized) {
+            this.updateRouteProgress(position);
+            this.handleRerouting(position);
+            return;
+          }
+
+          if (!this.gpsRouteRequestInProgress) {
             this.calculateInitialGPSRoute(position);
           }
 
         },
 
-        error: (error) => {
+        error: error => {
           console.error('GPS error:', error);
           this.routeStatus = 'Unable to access your location.';
           this.gpsRouteRequestInProgress = false;
         }
 
       });
+  }
+
+  private handleRerouting(position: GPSPosition): void {
+
+    this.reroutingService.checkAndReroute(
+      position,
+      this.destination,
+      this.mapRenderer.getActiveRouteCoordinates()
+    ).subscribe({
+      next: response => {
+        if (!response) return;
+
+        if (this.mapRenderer.renderRoute(response)) {
+          this.clearRouteProgress();
+          this.routeDistance = response.distance;
+          this.routeStatus = 'Route updated successfully.';
+        } else {
+          this.routeStatus = 'Unable to display the new route.';
+        }
+
+        this.cdr.detectChanges();
+      },
+
+      error: error => {
+        console.error('Rerouting failed:', error);
+        this.routeStatus = 'Rerouting failed.';
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   private calculateInitialGPSRoute(position: GPSPosition): void {
@@ -344,6 +353,12 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       this.userMarker.setLngLat(coordinates);
 
     }
+  }
+
+  private clearRouteProgress(): void {
+    this.lastProgressDistance = 0;
+    this.travelledDistance = 0;
+    this.remainingDistance = null;
   }
 
   private stopGPSTracking(): void {

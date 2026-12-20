@@ -170,4 +170,28 @@ export class NavigationService {
       segmentIndex: bestSegment
     };
   }
+
+  hasReachedDestination(
+    latitude: number,
+    longitude: number,
+    destinationCoordinates: [number, number],
+    accuracy: number
+  ): boolean {
+
+    if (accuracy > 30) {
+      return false;
+    }
+
+    const [destinationLongitude, destinationLatitude] =
+      destinationCoordinates;
+
+    const distance = this.calculateDistance(
+      latitude,
+      longitude,
+      destinationLatitude,
+      destinationLongitude
+    );
+
+    return distance <= 20;
+  }
 }
