@@ -10,62 +10,105 @@
   </div>
   }
 
-  <h2>Campus Navigation</h2>
+  <header class="panel-header">
+    <div class="panel-heading">
+      <span class="panel-eyebrow">LDCE CAMPUS</span>
+      <h2>Find your way</h2>
+      <p>Choose a starting point and destination.</p>
+    </div>
+  </header>
 
-  <label for="source">Starting location</label>
+  <div class="location-form">
 
-  <select
-    id="source"
-    [(ngModel)]="source"
-    (ngModelChange)="onSourceChange()">
-    <option value="">Choose starting location</option>
-    <option value="Your Location">📍 Your Location</option>
+    <div class="location-field">
+      <label for="source">FROM</label>
 
-    @for (location of locations; track location.name) {
-    <option [value]="location.name">
-      {{ location.name }}
-    </option>
-    }
-  </select>
+      <div class="select-wrapper source-select">
+        <span class="location-indicator source-indicator"></span>
+
+        <select
+          id="source"
+          [(ngModel)]="source"
+          (ngModelChange)="onSourceChange()">
+
+          <option value="">Choose starting location</option>
+          <option value="Your Location">Your Location</option>
+
+          @for (location of locations; track location.name) {
+          <option [value]="location.name">
+            {{ location.name }}
+          </option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="location-connector">
+      <span></span>
+
+      <button
+        type="button"
+        class="swap-button"
+        (click)="swapLocations()"
+        [disabled]="!source || !destination"
+        aria-label="Swap starting location and destination"
+        title="Swap locations">
+        ⇅
+      </button>
+
+      <span></span>
+    </div>
+
+    <div class="location-field">
+      <label for="destination">TO</label>
+
+      <div class="select-wrapper destination-select">
+        <span class="location-indicator destination-indicator"></span>
+
+        <select
+          id="destination"
+          [(ngModel)]="destination">
+
+          <option value="">Choose destination</option>
+
+          @for (location of locations; track location.name) {
+          <option [value]="location.name">
+            {{ location.name }}
+          </option>
+          }
+        </select>
+      </div>
+    </div>
+
+  </div>
 
   <button
     type="button"
-    class="swap-button"
-    (click)="swapLocations()"
-    [disabled]="!source || !destination">
-
-    ⇅ Swap locations
-
-  </button>
-
-  <label for="destination">Destination</label>
-
-  <select id="destination" [(ngModel)]="destination">
-    <option value="">Choose destination</option>
-
-    @for (location of locations; track location.name) {
-    <option [value]="location.name">
-      {{ location.name }}
-    </option>
-    }
-  </select>
-
-  <button
+    class="find-route-button"
     (click)="findRoute()"
     [disabled]="loading">
 
-    {{ loading ? 'Finding route...' : 'Find Route' }}
+    @if (loading) {
+    <span class="button-spinner"></span>
+    <span>Finding route...</span>
+    } @else {
+    <span>Find route</span>
+    <span class="button-arrow">→</span>
+    }
 
   </button>
 
   @if (routeStatus) {
-  <p class="route-status">{{ routeStatus }}</p>
+  <p class="route-status" role="status">
+    {{ routeStatus }}
+  </p>
   }
 
   @if (routeDistance !== null) {
-  <p class="route-distance">
-    Distance: {{ routeDistance }} metres
-  </p>
+  <div class="route-distance">
+    <span class="distance-label">ROUTE DISTANCE</span>
+    <strong>{{ routeDistance }} m</strong>
+  </div>
   }
 
   @if (source === 'Your Location' && remainingDistance !== null) {
@@ -84,19 +127,19 @@
 
     <div class="instruction-content">
 
-      <span class="turn-icon">
-        @switch (instructionState.current.type) {
-          @case ('left') {
-            ↰
+        <span class="turn-icon">
+          @switch (instructionState.current.type) {
+            @case ('left') {
+              ↰
+            }
+            @case ('right') {
+              ↱
+            }
+            @case ('uturn') {
+              ↶
+            }
           }
-          @case ('right') {
-            ↱
-          }
-          @case ('uturn') {
-            ↶
-          }
-        }
-      </span>
+        </span>
 
       <div class="instruction-details">
         <h3>{{ instructionState.current.text }}</h3>
@@ -125,6 +168,18 @@
 </div>
 
 <div id="campus-map"></div>
+
+<button
+  type="button"
+  id="map-theme-toggle"
+  class="map-theme-toggle"
+  aria-label="Switch to dark map theme"
+  title="Switch map theme">
+
+  <span class="theme-icon">☾</span>
+  <span class="theme-label">Dark mode</span>
+
+</button>
 
 @if (isNavigationActive) {
 <button

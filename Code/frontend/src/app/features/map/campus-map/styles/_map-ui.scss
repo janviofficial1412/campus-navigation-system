@@ -1,0 +1,58 @@
+.map-theme-toggle {
+  position: absolute;
+  z-index: 200;
+  top: 20px;
+  right: 20px;
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  padding: 11px 15px;
+
+  background: #ffffff;
+  color: #1e293b;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.16);
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+
+  &:hover {
+    background: #f8fafc;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.2);
+    transform: translateY(-1px);
+  }
+
+  .theme-icon {
+    font-size: 17px;
+    line-height: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .map-theme-toggle {
+    top: auto;
+    right: 16px;
+    bottom: 78px;
+
+    padding: 10px 13px;
+  }
+}
+
+@media (max-width: 380px) {
+  .map-theme-toggle {
+    right: 12px;
+    bottom: 72px;
+  }
+}

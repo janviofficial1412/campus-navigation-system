@@ -1,3 +1,6 @@
+@use './styles/route-panel';
+@use './styles/map-ui';
+
 #campus-map {
   width: 100%;
   height: 100%;
@@ -23,73 +26,6 @@
   white-space: normal;
   cursor: pointer;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-}
-
-.route-panel {
-  position: absolute;
-  z-index: 100;
-  top: 20px;
-  left: 20px;
-  width: 280px;
-  padding: 18px;
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-  font-family: Arial, sans-serif;
-
-  h2 {
-    margin: 0 0 16px;
-    font-size: 19px;
-    color: #172554;
-  }
-
-  label {
-    display: block;
-    margin: 12px 0 6px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #334155;
-  }
-
-  select {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 7px;
-    background: #ffffff;
-    font-size: 13px;
-  }
-
-  button {
-    width: 100%;
-    margin-top: 16px;
-    padding: 11px;
-    border: none;
-    border-radius: 7px;
-    background: #2563eb;
-    color: #ffffff;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-  }
-
-  .route-status {
-    margin: 12px 0 0;
-    font-size: 12px;
-    color: #475569;
-  }
-
-  .route-distance {
-    margin: 8px 0 0;
-    font-size: 14px;
-    font-weight: 700;
-    color: #1d4ed8;
-  }
 }
 
 :host ::ng-deep .route-start-marker,
@@ -136,29 +72,6 @@
   border-radius: 50%;
   top: 7px;
   left: 7px;
-}
-
-.swap-button {
-    position: relative;
-    z-index: 20;
-    pointer-events: auto;
-    cursor: pointer;
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-  padding: 7px;
-  border: none;
-  background: transparent;
-  color: #2563eb;
-  font-size: 12px;
-  font-weight: 600;
-  text-align: right;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
 }
 
 /* Turn-by-turn navigation card */
@@ -268,49 +181,6 @@
   }
 }
 
-.arrival-banner {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-
-  padding: 16px;
-  margin-bottom: 16px;
-
-  background: #ecfdf5;
-  border: 1px solid #86efac;
-  border-radius: 12px;
-
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
-
-  .arrival-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-
-    background: #16a34a;
-    color: white;
-
-    border-radius: 50%;
-    font-size: 22px;
-    font-weight: 700;
-  }
-
-  h3 {
-    margin: 0 0 4px;
-    color: #166534;
-    font-size: 17px;
-  }
-
-  p {
-    margin: 0;
-    color: #15803d;
-    font-size: 13px;
-  }
-}
 
 /* Responsive layout */
 
@@ -319,30 +189,6 @@
     min-height: 100dvh;
     height: 100dvh;
     border-radius: 0;
-  }
-
-  .route-panel {
-    top: 12px;
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-height: 45dvh;
-    overflow-y: auto;
-    padding: 14px;
-    border-radius: 14px;
-
-    h2 {
-      font-size: 17px;
-      margin-bottom: 10px;
-    }
-
-    label {
-      margin-top: 9px;
-    }
-
-    button {
-      margin-top: 12px;
-    }
   }
 
   .navigation-instruction {
@@ -365,14 +211,6 @@
 }
 
 @media (max-width: 380px) {
-  .route-panel {
-    left: 8px;
-    right: 8px;
-    top: 8px;
-    padding: 11px;
-    max-height: 42dvh;
-  }
-
   .navigation-instruction .instruction-details h3 {
     font-size: 14px;
   }

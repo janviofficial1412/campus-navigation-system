@@ -30,6 +30,9 @@ export class CampusMapRendererService {
   private autoFollowEnabled = true;
 
   private lastFollowCoordinates?: [number, number];
+  private currentTheme: 'light' | 'dark' = 'light';
+
+  private readonly themeStorageKey = 'campus-map-theme';
 
   private readonly navigationZoom = 18;
   private readonly navigationPitch = 60;
@@ -73,7 +76,15 @@ export class CampusMapRendererService {
       'top-right'
     );
 
-    this.map.on('load', () => this.applyColorfulMapStyle());
+    this.currentTheme =
+      localStorage.getItem(this.themeStorageKey) === 'dark'
+        ? 'dark'
+        : 'light';
+
+    this.map.on('load', () => {
+      this.applyMapTheme();
+      this.setupThemeToggle();
+    });
 
     this.map.on('error', event => {
       console.error('MAP ERROR:', event.error);
@@ -86,58 +97,212 @@ export class CampusMapRendererService {
     return this.map;
   }
 
-  private applyColorfulMapStyle(): void {
+  private setupThemeToggle(): void {
 
-    if (!this.map) return;
+    const button = document.getElementById('map-theme-toggle');
 
-    this.map.setPaintProperty('background', 'background-color', '#f3f1e9');
+    if (!button) return;
 
-    this.map.setPaintProperty('park', 'fill-color', '#b8dfa5');
-    this.map.setPaintProperty('landcover_grass', 'fill-color', '#c9e8b5');
-    this.map.setPaintProperty('landcover_wood', 'fill-color', '#a9d19a');
+    this.updateThemeButton(button);
 
-    this.map.setPaintProperty('landuse_residential', 'fill-color', '#eee9df');
-    this.map.setPaintProperty('landuse_school', 'fill-color', '#f5e6b8');
-    this.map.setPaintProperty('landuse_hospital', 'fill-color', '#f4d6d6');
-    this.map.setPaintProperty('landuse_pitch', 'fill-color', '#a9d99a');
+    button.addEventListener('click', () => {
 
-    this.map.setPaintProperty('water', 'fill-color', '#a9d5ed');
-    this.map.setPaintProperty('waterway_river', 'line-color', '#8bc9e8');
-    this.map.setPaintProperty('waterway_other', 'line-color', '#a9d5ed');
+      this.currentTheme =
+        this.currentTheme === 'light' ? 'dark' : 'light';
 
-    this.map.setPaintProperty('landcover_sand', 'fill-color', '#eadbb5');
-    this.map.setPaintProperty('building', 'fill-color', '#e6d8c7');
+      localStorage.setItem(
+        this.themeStorageKey,
+        this.currentTheme
+      );
 
-    this.map.setPaintProperty('building-3d', 'fill-extrusion-color', '#dfc5a8');
-    this.map.setPaintProperty('building-3d', 'fill-extrusion-opacity', 1);
+      this.applyMapTheme();
+      this.updateThemeButton(button);
+    });
+  }
+
+  private updateThemeButton(button: HTMLElement): void {
+
+    const icon = button.querySelector('.theme-icon');
+    const label = button.querySelector('.theme-label');
+
+    if (this.currentTheme === 'light') {
+      if (icon) icon.textContent = '☾';
+      if (label) label.textContent = 'Dark mode';
+
+      button.setAttribute(
+        'aria-label',
+        'Switch to dark map theme'
+      );
+
+    } else {
+      if (icon) icon.textContent = '☀';
+      if (label) label.textContent = 'Light mode';
+
+      button.setAttribute(
+        'aria-label',
+        'Switch to light map theme'
+      );
+    }
+  }
+
+  private applyMapTheme(): void {
+
+    if (!this.map || !this.map.isStyleLoaded()) return;
+
+    const dark = this.currentTheme === 'dark';
+
+    const colors = dark ? {
+
+      background: '#171c24',
+
+      park: '#263d35',
+      grass: '#294536',
+      wood: '#203b30',
+
+      residential: '#252b35',
+      school: '#34343a',
+      hospital: '#493238',
+      pitch: '#294a3a',
+
+      water: '#172e43',
+      waterway: '#244761',
+
+      sand: '#38352e',
+
+      building: '#35494C',
+      building3d: '#486064',
+
+      road: '#424b57',
+      roadCasing: '#252c36',
+
+      text: '#e5eaf0'
+
+    } : {
+
+      background: '#f3f1e9',
+
+      park: '#b8dfa5',
+      grass: '#c9e8b5',
+      wood: '#a9d19a',
+
+      residential: '#eee9df',
+      school: '#f5e6b8',
+      hospital: '#f4d6d6',
+      pitch: '#a9d99a',
+
+      water: '#a9d5ed',
+      waterway: '#8bc9e8',
+
+      sand: '#eadbb5',
+
+      building: '#e6d8c7',
+      building3d: '#dfc5a8',
+
+      road: '#ffffff',
+      roadCasing: '#d8d5ce',
+
+      text: '#334155'
+
+    };
+
+    const setPaint = (
+      layer: string,
+      property:
+        | 'background-color'
+        | 'fill-color'
+        | 'line-color'
+        | 'fill-extrusion-color'
+        | 'fill-extrusion-opacity'
+        | 'text-color',
+      value: string | number
+    ): void => {
+
+      if (this.map?.getLayer(layer)) {
+        this.map.setPaintProperty(layer, property, value);
+      }
+    };
+
+    setPaint('background', 'background-color', colors.background);
+
+    setPaint('park', 'fill-color', colors.park);
+    setPaint('landcover_grass', 'fill-color', colors.grass);
+    setPaint('landcover_wood', 'fill-color', colors.wood);
+
+    setPaint('landuse_residential', 'fill-color', colors.residential);
+    setPaint('landuse_school', 'fill-color', colors.school);
+    setPaint('landuse_hospital', 'fill-color', colors.hospital);
+    setPaint('landuse_pitch', 'fill-color', colors.pitch);
+
+    setPaint('water', 'fill-color', colors.water);
+    setPaint('waterway_river', 'line-color', colors.waterway);
+    setPaint('waterway_other', 'line-color', colors.waterway);
+
+    setPaint('landcover_sand', 'fill-color', colors.sand);
+
+    setPaint('building', 'fill-color', colors.building);
+
+    setPaint(
+      'building-3d',
+      'fill-extrusion-color',
+      colors.building3d
+    );
+
+    setPaint('building-3d', 'fill-extrusion-opacity', 1);
 
     const roadLayers = [
-      'road_motorway_link', 'road_service_track', 'road_link',
-      'road_minor', 'road_secondary_tertiary', 'road_trunk_primary',
-      'road_motorway', 'bridge_motorway_link', 'bridge_service_track',
-      'bridge_link', 'bridge_street', 'bridge_secondary_tertiary',
-      'bridge_trunk_primary', 'bridge_motorway'
+      'road_motorway_link',
+      'road_service_track',
+      'road_link',
+      'road_minor',
+      'road_secondary_tertiary',
+      'road_trunk_primary',
+      'road_motorway',
+      'bridge_motorway_link',
+      'bridge_service_track',
+      'bridge_link',
+      'bridge_street',
+      'bridge_secondary_tertiary',
+      'bridge_trunk_primary',
+      'bridge_motorway'
     ];
 
     roadLayers.forEach(layer => {
-      if (this.map?.getLayer(layer)) {
-        this.map.setPaintProperty(layer, 'line-color', '#ffffff');
-      }
+      setPaint(layer, 'line-color', colors.road);
     });
 
     const roadCasings = [
-      'road_motorway_link_casing', 'road_service_track_casing',
-      'road_link_casing', 'road_minor_casing',
-      'road_secondary_tertiary_casing', 'road_trunk_primary_casing',
-      'road_motorway_casing', 'bridge_motorway_link_casing',
-      'bridge_service_track_casing', 'bridge_link_casing',
-      'bridge_street_casing', 'bridge_secondary_tertiary_casing',
-      'bridge_trunk_primary_casing', 'bridge_motorway_casing'
+      'road_motorway_link_casing',
+      'road_service_track_casing',
+      'road_link_casing',
+      'road_minor_casing',
+      'road_secondary_tertiary_casing',
+      'road_trunk_primary_casing',
+      'road_motorway_casing',
+      'bridge_motorway_link_casing',
+      'bridge_service_track_casing',
+      'bridge_link_casing',
+      'bridge_street_casing',
+      'bridge_secondary_tertiary_casing',
+      'bridge_trunk_primary_casing',
+      'bridge_motorway_casing'
     ];
 
     roadCasings.forEach(layer => {
-      if (this.map?.getLayer(layer)) {
-        this.map.setPaintProperty(layer, 'line-color', '#d8d5ce');
+      setPaint(layer, 'line-color', colors.roadCasing);
+    });
+
+    // Update map label colours.
+    this.map.getStyle().layers.forEach(layer => {
+
+      if (
+        layer.type === 'symbol' &&
+        this.map?.getLayer(layer.id)
+      ) {
+        const paint = layer.paint ?? {};
+
+        if ('text-color' in paint || layer.layout?.['text-field']) {
+          setPaint(layer.id, 'text-color', colors.text);
+        }
       }
     });
   }
