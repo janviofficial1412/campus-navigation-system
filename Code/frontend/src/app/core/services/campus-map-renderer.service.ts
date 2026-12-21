@@ -86,6 +86,10 @@ export class CampusMapRendererService {
       this.setupThemeToggle();
     });
 
+    this.map.on('zoomend', () => {
+      this.updateCampusMarkerVisibility();
+    });
+
     this.map.on('error', event => {
       console.error('MAP ERROR:', event.error);
     });
@@ -327,7 +331,21 @@ export class CampusMapRendererService {
 
       const element = document.createElement('div');
       element.className = 'entrance-marker';
-      element.textContent = location.name;
+
+      element.classList.toggle(
+        'is-dark',
+        this.currentTheme === 'dark'
+      );
+
+      const icon = document.createElement('span');
+      icon.className = 'entrance-marker-icon';
+      icon.textContent = this.getLocationIcon(location.name);
+
+      const label = document.createElement('span');
+      label.className = 'entrance-marker-label';
+      label.textContent = location.name;
+
+      element.append(icon, label);
 
       const popupContent = document.createElement('div');
       const title = document.createElement('strong');
@@ -344,14 +362,34 @@ export class CampusMapRendererService {
         element,
         anchor: 'center'
       })
-        .setLngLat([
-          node.coordinates.longitude,
-          node.coordinates.latitude
-        ])
+        .setLngLat(
+          location.markerCoordinates
+            ? [
+              location.markerCoordinates.longitude,
+              location.markerCoordinates.latitude
+            ]
+            : [
+              node.coordinates.longitude,
+              node.coordinates.latitude
+            ]
+        )
         .setPopup(popup)
         .addTo(this.map!);
 
       this.campusMarkers.push(marker);
+      element.dataset['locationMarker'] = 'true';
+    });
+  }
+
+  private updateCampusMarkerVisibility(): void {
+    if (!this.map) return;
+
+    const zoom = this.map.getZoom();
+    const visible = zoom >= 17;
+
+    this.campusMarkers.forEach(marker => {
+      const element = marker.getElement();
+      element.style.display = visible ? 'flex' : 'none';
     });
   }
 
@@ -688,5 +726,20 @@ export class CampusMapRendererService {
 
     this.map?.remove();
     this.map = undefined;
+  }
+
+  private getLocationIcon(name: string): string {
+
+    const value = name.toLowerCase();
+
+    if (value.includes('library')) return '▤';
+    if (value.includes('canteen')) return '☕';
+    if (value.includes('hostel')) return '⌂';
+    if (value.includes('ground') || value.includes('court')) return '⚽';
+    if (value.includes('lawn')) return '🌳';
+    if (value.includes('admission')) return '▣';
+    if (value.includes('workshop') || value.includes('store')) return '⚙';
+
+    return '▦';
   }
 }
