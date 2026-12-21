@@ -1,5 +1,15 @@
 <div class="route-panel">
 
+  @if (hasArrived) {
+  <div class="arrival-banner" role="status">
+    <span class="arrival-icon">✓</span>
+    <div>
+      <h3>You've arrived!</h3>
+      <p>You have reached {{ destination }}.</p>
+    </div>
+  </div>
+  }
+
   <h2>Campus Navigation</h2>
 
   <label for="source">Starting location</label>
@@ -115,3 +125,14 @@
 </div>
 
 <div id="campus-map"></div>
+
+@if (isNavigationActive) {
+<button
+  type="button"
+  class="recenter-button"
+  (click)="recenterMap()"
+  aria-label="Recenter map on your location"
+  title="Recenter on my location">
+  ◎
+</button>
+}

@@ -1,9 +1,9 @@
 import { Component } from '@angular/core';
-import { CampusMapComponent } from './features/map/campus-map/campus-map';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-root',
-  imports: [CampusMapComponent],
+  imports: [RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })

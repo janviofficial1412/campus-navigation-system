@@ -3,30 +3,33 @@ import {
   AfterViewInit,
   OnDestroy
 } from '@angular/core';
-import { NavigationService } from '../../../core/services/navigation.service';
 import { ChangeDetectorRef } from '@angular/core';
-import { CAMPUS_NODES } from '../../../core/data/campus-nodes.data';
-
 import { FormsModule } from '@angular/forms';
-import { GpsLocationService, GPSPosition } from '../../../core/services/gps-location.service';
-import { CampusMapRendererService } from '../../../core/services/campus-map-renderer.service';
-import { ReroutingService } from '../../../core/services/rerouting.service';
 
 import {
   Map,
-  Marker,
+  Marker
 } from 'maplibre-gl';
-import { TurnByTurnService } from '../../../core/services/turn-by-turn.service';
-import { NavigationInstructionState } from '../../../core/services/turn-by-turn.service';
 
 import { Subscription } from 'rxjs';
 
+import { NavigationService } from '../../../core/services/navigation.service';
+import {
+  GpsLocationService,
+  GPSPosition
+} from '../../../core/services/gps-location.service';
+import { CampusMapRendererService } from '../../../core/services/campus-map-renderer.service';
+import { ReroutingService } from '../../../core/services/rerouting.service';
+import { NavigationFeedbackService } from '../../../core/services/navigation-feedback.service';
+import { TurnByTurnService } from '../../../core/services/turn-by-turn.service';
+import { NavigationInstructionState } from '../../../core/services/turn-by-turn.service';
+import { RouteApiService } from '../../../core/services/route-api.service';
+
+import { CAMPUS_NODES } from '../../../core/data/campus-nodes.data';
 import { CAMPUS_LOCATIONS } from '../../../core/data/campus-locations.data';
 
 import { CampusLocation } from '../../../core/models/campus-location.model';
 import { RouteResponse } from '../../../core/models/route-response.model';
-
-import { RouteApiService } from '../../../core/services/route-api.service';
 
 @Component({
   selector: 'app-campus-map',
@@ -40,6 +43,8 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
   private map!: Map;
 
   private routeSubscription?: Subscription;
+  private gpsSubscription?: Subscription;
+  private gpsRouteRequestSubscription?: Subscription;
 
   locations: CampusLocation[] = CAMPUS_LOCATIONS;
 
@@ -49,15 +54,19 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
   routeDistance: number | null = null;
   routeStatus = '';
   loading = false;
+  isNavigationActive = false;
 
-  private gpsSubscription?: Subscription;
   private userMarker?: Marker;
   private gpsRouteInitialized = false;
   private gpsRouteRequestInProgress = false;
+  private latestGpsPosition?: GPSPosition;
+
   remainingDistance: number | null = null;
   travelledDistance = 0;
+  hasArrived = false;
 
   private lastProgressDistance = 0;
+
   instructionState: NavigationInstructionState = {
     current: null,
     next: null,
@@ -71,17 +80,16 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     private mapRenderer: CampusMapRendererService,
     private cdr: ChangeDetectorRef,
     private reroutingService: ReroutingService,
-    private turnByTurnService: TurnByTurnService
+    private turnByTurnService: TurnByTurnService,
+    private navigationFeedback: NavigationFeedbackService
   ) {}
 
   ngAfterViewInit(): void {
-
     this.map = this.mapRenderer.initialize('campus-map');
 
     this.map.on('load', () => {
       this.mapRenderer.addCampusMarkers();
     });
-
   }
 
   findRoute(): void {
@@ -93,6 +101,26 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
     if (this.source === this.destination) {
       this.routeStatus = 'Source and destination cannot be the same.';
+      return;
+    }
+
+    /*
+     * GPS route:
+     * Reuse the latest accepted GPS fix. Do not restart GPS tracking
+     * when the destination changes.
+     */
+    if (this.source === 'Your Location') {
+
+      if (!this.latestGpsPosition) {
+        this.routeStatus = 'Waiting for your GPS location...';
+        return;
+      }
+
+      this.calculateInitialGPSRoute(
+        this.latestGpsPosition,
+        this.destination
+      );
+
       return;
     }
 
@@ -109,12 +137,6 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const sourceNode = sourceLocation.connectedNodes[0];
-    const destinationNode = destinationLocation.connectedNodes[0];
-
-    console.log('Source node:', sourceNode);
-    console.log('Destination node:', destinationNode);
-
     this.routeSubscription?.unsubscribe();
 
     this.loading = true;
@@ -128,22 +150,15 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       .subscribe({
 
         next: (response: RouteResponse) => {
-
           this.loading = false;
-
-          console.log('Backend route response:', response);
-
           this.displayRoute(response);
         },
 
-        error: (error) => {
-
+        error: error => {
           console.error('Route request failed:', error);
 
           this.loading = false;
-
           this.routeStatus = 'Unable to find route. Please try again.';
-
           this.clearRoute();
         }
 
@@ -179,6 +194,8 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
   clearRoute(): void {
     this.mapRenderer.clearRoute();
 
+    this.hasArrived = false;
+
     this.lastProgressDistance = 0;
     this.travelledDistance = 0;
     this.remainingDistance = null;
@@ -200,22 +217,28 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
   }
 
   onSourceChange(): void {
+
     if (this.source === 'Your Location') {
       this.startGPSTracking();
-    } else {
-      this.stopGPSTracking();
+      return;
     }
+
+    this.stopGPSTracking();
+    this.hasArrived = false;
   }
 
   private startGPSTracking(): void {
 
+    // Ensure only one browser GPS watch is active.
     this.stopGPSTracking();
+
     this.reroutingService.reset();
     this.gpsRouteInitialized = false;
     this.gpsRouteRequestInProgress = false;
+    this.isNavigationActive = false;
+    this.hasArrived = false;
 
     this.clearRouteProgress();
-    this.reroutingService.reset();
 
     this.gpsSubscription = this.gpsLocationService
       .watchLocation()
@@ -225,27 +248,55 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
           this.updateUserMarker(position);
 
+          // Keep the latest usable fix for destination changes.
+          if (position.accuracy <= 50) {
+            this.latestGpsPosition = position;
+          }
+
           if (position.accuracy > 50) {
             this.routeStatus = 'Waiting for better GPS accuracy...';
+            this.cdr.detectChanges();
             return;
           }
 
           if (this.gpsRouteInitialized) {
+
+            if (this.checkDestinationArrival(position)) {
+              return;
+            }
+
+            this.mapRenderer.followUser([
+              position.longitude,
+              position.latitude
+            ]);
+
             this.updateRouteProgress(position);
             this.handleRerouting(position);
+
             return;
           }
 
-          if (!this.gpsRouteRequestInProgress) {
-            this.calculateInitialGPSRoute(position);
+          /*
+           * While a destination-change request is in flight, do not
+           * start another request from the GPS watch.
+           */
+          if (!this.gpsRouteRequestInProgress && this.destination) {
+            this.calculateInitialGPSRoute(position, this.destination);
           }
-
         },
 
         error: error => {
           console.error('GPS error:', error);
-          this.routeStatus = 'Unable to access your location.';
+
+          this.isNavigationActive = false;
+          this.gpsRouteInitialized = false;
           this.gpsRouteRequestInProgress = false;
+
+          this.routeStatus = 'Unable to access your location.';
+
+          this.cdr.detectChanges();
+
+          this.stopGPSTracking();
         }
 
       });
@@ -258,10 +309,15 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       this.destination,
       this.mapRenderer.getActiveRouteCoordinates()
     ).subscribe({
+
       next: response => {
-        if (!response) return;
+        if (!response) {
+          return;
+        }
 
         if (this.mapRenderer.renderRoute(response)) {
+
+          this.navigationFeedback.notifyReroute();
 
           this.clearRouteProgress();
 
@@ -288,13 +344,23 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
       error: error => {
         console.error('Rerouting failed:', error);
+
         this.routeStatus = 'Rerouting failed.';
         this.cdr.detectChanges();
       }
+
     });
   }
 
-  private calculateInitialGPSRoute(position: GPSPosition): void {
+  private calculateInitialGPSRoute(
+    position: GPSPosition,
+    destination: string = this.destination
+  ): void {
+
+    if (!destination) {
+      this.routeStatus = 'Select a destination first.';
+      return;
+    }
 
     const nearest = this.navigationService.findNearestJunction(
       position.latitude,
@@ -311,49 +377,70 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    if (!this.destination) {
-      this.routeStatus = 'Select a destination first.';
-      return;
-    }
+    /*
+     * Cancel the previous pending GPS route request. This prevents an
+     * older destination response from replacing the latest destination.
+     */
+    this.gpsRouteRequestSubscription?.unsubscribe();
 
     this.gpsRouteRequestInProgress = true;
+    this.gpsRouteInitialized = false;
+    this.isNavigationActive = false;
+
+    this.clearRoute();
+    this.routeDistance = null;
+
     this.routeStatus = 'Calculating navigation route...';
 
-    this.routeApi.getReroute(
-      nearest.id,
-      this.destination
-    ).subscribe({
+    this.gpsRouteRequestSubscription = this.routeApi
+      .getReroute(nearest.id, destination)
+      .subscribe({
 
-      next: (response) => {
+        next: response => {
 
-        if (!response || !Array.isArray(response.path) || response.path.length < 2) {
-          this.routeStatus = 'No valid route found.';
-          return;
+          if (
+            !response ||
+            !Array.isArray(response.path) ||
+            response.path.length < 2
+          ) {
+            this.routeStatus = 'No valid route found.';
+            return;
+          }
+
+          this.displayRoute(response);
+
+          this.gpsRouteInitialized = true;
+          this.isNavigationActive = true;
+
+          // Keep the camera following the current GPS position.
+          if (this.latestGpsPosition) {
+            this.mapRenderer.followUser([
+              this.latestGpsPosition.longitude,
+              this.latestGpsPosition.latitude
+            ]);
+          }
+
+          this.routeStatus = `Navigation started from ${nearest.id}.`;
+
+          this.cdr.detectChanges();
+        },
+
+        error: error => {
+          console.error('GPS route calculation failed:', error);
+
+          this.routeStatus = 'Unable to calculate navigation route.';
+          this.gpsRouteInitialized = false;
+          this.isNavigationActive = false;
+          this.gpsRouteRequestInProgress = false;
+
+          this.cdr.detectChanges();
+        },
+
+        complete: () => {
+          this.gpsRouteRequestInProgress = false;
         }
 
-        this.clearRoute();
-        this.displayRoute(response);
-
-        this.gpsRouteInitialized = true;
-
-        this.routeStatus = `Navigation started from ${nearest.id}.`;
-
-      },
-
-      error: (error) => {
-
-        console.error('GPS route calculation failed:', error);
-
-        this.routeStatus = 'Unable to calculate navigation route.';
-
-      },
-
-      complete: () => {
-        this.gpsRouteRequestInProgress = false;
-      }
-
-    });
-
+      });
   }
 
   private updateUserMarker(position: GPSPosition): void {
@@ -374,23 +461,21 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       element.style.borderRadius = '50%';
       element.style.boxShadow = '0 0 8px rgba(0,0,0,0.5)';
 
-      this.userMarker = new Marker({
-        element
-      })
+      this.userMarker = new Marker({ element })
         .setLngLat(coordinates)
         .addTo(this.map);
 
     } else {
-
       this.userMarker.setLngLat(coordinates);
-
     }
   }
 
   private clearRouteProgress(): void {
+
     this.lastProgressDistance = 0;
     this.travelledDistance = 0;
     this.remainingDistance = null;
+
     this.turnByTurnService.reset();
 
     this.instructionState = {
@@ -404,6 +489,14 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
     this.gpsSubscription?.unsubscribe();
     this.gpsSubscription = undefined;
+
+    this.gpsRouteRequestSubscription?.unsubscribe();
+    this.gpsRouteRequestSubscription = undefined;
+
+    this.gpsRouteRequestInProgress = false;
+    this.gpsRouteInitialized = false;
+    this.latestGpsPosition = undefined;
+    this.isNavigationActive = false;
 
     this.userMarker?.remove();
     this.userMarker = undefined;
@@ -419,7 +512,9 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       coordinates
     );
 
-    if (!progress) return;
+    if (!progress) {
+      return;
+    }
 
     // Prevent GPS fluctuations from moving progress backwards.
     this.lastProgressDistance = Math.max(
@@ -442,7 +537,6 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
         this.travelledDistance
       );
 
-    // Update travelled and remaining route visualization.
     this.mapRenderer.updateRouteProgress(progress);
 
     this.cdr.detectChanges();
@@ -481,17 +575,36 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
         ],
         position.accuracy
       );
-
     });
 
     if (reached) {
+
+      this.hasArrived = true;
+      this.navigationFeedback.notifyArrival();
+
       this.routeStatus = `You have arrived at ${this.destination}.`;
+
       this.gpsRouteInitialized = false;
+      this.isNavigationActive = false;
+
       this.stopGPSTracking();
+
       this.cdr.detectChanges();
     }
 
     return reached;
+  }
+
+  recenterMap(): void {
+
+    if (!this.latestGpsPosition) {
+      return;
+    }
+
+    this.mapRenderer.recenterOnUser([
+      this.latestGpsPosition.longitude,
+      this.latestGpsPosition.latitude
+    ]);
   }
 
   ngOnDestroy(): void {

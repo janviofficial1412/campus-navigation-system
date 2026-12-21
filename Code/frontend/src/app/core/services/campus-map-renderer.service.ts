@@ -27,6 +27,12 @@ export class CampusMapRendererService {
   private campusMarkers: Marker[] = [];
   private routeMarkers: Marker[] = [];
   private activeRouteCoordinates: [number, number][] = [];
+  private autoFollowEnabled = true;
+
+  private lastFollowCoordinates?: [number, number];
+
+  private readonly navigationZoom = 18;
+  private readonly navigationPitch = 60;
 
   private readonly travelledSourceId = 'travelled-route';
   private readonly remainingSourceId = 'remaining-route';
@@ -71,6 +77,10 @@ export class CampusMapRendererService {
 
     this.map.on('error', event => {
       console.error('MAP ERROR:', event.error);
+    });
+
+    this.map.on('dragstart', () => {
+      this.autoFollowEnabled = false;
     });
 
     return this.map;
@@ -443,6 +453,65 @@ export class CampusMapRendererService {
 
   getActiveRouteCoordinates(): [number, number][] {
     return this.activeRouteCoordinates;
+  }
+
+  followUser(coordinates: [number, number]): void {
+
+    if (!this.map || !this.autoFollowEnabled) return;
+
+    let bearing = this.map.getBearing();
+
+    if (this.lastFollowCoordinates) {
+
+      const [previousLng, previousLat] = this.lastFollowCoordinates;
+      const [currentLng, currentLat] = coordinates;
+
+      const latDifference = currentLat - previousLat;
+      const lngDifference = currentLng - previousLng;
+
+      const movement = Math.sqrt(
+        latDifference * latDifference +
+        lngDifference * lngDifference
+      );
+
+      // Ignore tiny GPS fluctuations.
+      if (movement > 0.00003) {
+
+        const previousLatitude = previousLat * Math.PI / 180;
+        const currentLatitude = currentLat * Math.PI / 180;
+        const longitudeDifference = lngDifference * Math.PI / 180;
+
+        const y = Math.sin(longitudeDifference) *
+          Math.cos(currentLatitude);
+
+        const x =
+          Math.cos(previousLatitude) * Math.sin(currentLatitude) -
+          Math.sin(previousLatitude) *
+          Math.cos(currentLatitude) *
+          Math.cos(longitudeDifference);
+
+        bearing = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+      }
+    }
+
+    this.lastFollowCoordinates = [...coordinates];
+
+    this.map.easeTo({
+      center: coordinates,
+      zoom: this.navigationZoom,
+      pitch: this.navigationPitch,
+      bearing,
+      duration: 800,
+      essential: true
+    });
+  }
+
+  recenterOnUser(coordinates: [number, number]): void {
+
+    this.autoFollowEnabled = true;
+    this.lastFollowCoordinates = undefined;
+
+    this.followUser(coordinates);
   }
 
   destroy(): void {
