@@ -63,14 +63,6 @@
 }
 
 :host ::ng-deep .route-start-marker,
-:host ::ng-deep .route-end-marker {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-
 :host ::ng-deep .route-start-marker {
   width: 18px;
   height: 18px;
@@ -79,45 +71,45 @@
 }
 
 :host ::ng-deep .route-end-marker {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 38px;
   position: relative;
-  background: #ea4335;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
+
+  background: linear-gradient(
+    135deg,
+    #ff786d 0%,
+    #ea4335 45%,
+    #a91f19 100%
+  );
+
+  clip-path: polygon(
+    50% 100%,
+    5% 43%,
+    5% 27%,
+    15% 10%,
+    32% 1%,
+    50% 0,
+    68% 1%,
+    85% 10%,
+    95% 27%,
+    95% 43%
+  );
+
+  filter: drop-shadow(2px 4px 3px rgba(0, 0, 0, 0.55));
 }
 
 :host ::ng-deep .route-end-marker::after {
   content: '';
   position: absolute;
-  width: 9px;
-  height: 9px;
-  background: #fff;
-  border-radius: 50%;
-  top: 7px;
-  left: 7px;
-}
+  width: 10px;
+  height: 10px;
+  top: 9px;
+  left: 10px;
 
-:host ::ng-deep .route-end-marker {
-  width: 28px;
-  height: 28px;
-  background: #EA4335;
-  border: 2px solid #ffffff;
-  border-radius: 50% 50% 50% 0;
-  transform: rotate(-45deg);
-  position: relative;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
-}
-
-:host ::ng-deep .route-end-marker::after {
-  content: '';
-  position: absolute;
-  width: 9px;
-  height: 9px;
   background: #ffffff;
   border-radius: 50%;
-  top: 7px;
-  left: 7px;
+
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* Turn-by-turn navigation card */
