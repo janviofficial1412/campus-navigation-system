@@ -1,9 +1,10 @@
 .map-theme-toggle {
   position: absolute;
   z-index: 200;
-  top: 20px;
-  right: 20px;
-
+  top: auto;
+   right: auto;
+   left: 20px;
+   bottom: 24px;
   display: flex;
   align-items: center;
   gap: 9px;

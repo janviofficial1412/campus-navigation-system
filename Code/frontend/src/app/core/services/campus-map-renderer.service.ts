@@ -50,6 +50,8 @@ export class CampusMapRendererService {
 
   initialize(container: string): Map {
 
+    const isMobile = window.innerWidth <= 768;
+
     setWorkerUrl(
       new URL('maplibre-gl-worker.mjs', document.baseURI).href
     );
@@ -58,7 +60,6 @@ export class CampusMapRendererService {
       container,
       style: 'https://tiles.openfreemap.org/styles/liberty',
       center: [72.546833, 23.034320],
-      zoom: 16,
       pitch: 60,
       bearing: -20,
       maxPitch: 85,
@@ -70,7 +71,8 @@ export class CampusMapRendererService {
         [72.5567, 23.0433]
       ],
       renderWorldCopies: false,
-      minZoom: 15.5
+      zoom: isMobile ? 17 : 16,
+      minZoom: isMobile ? 16 : 16.5,
     });
 
     this.map.addControl(
