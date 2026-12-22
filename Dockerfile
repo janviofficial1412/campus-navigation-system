@@ -4,8 +4,7 @@ WORKDIR /app
 
 COPY Code ./Code
 
-RUN mkdir -p out && javac -d out Code/*.java
-
+RUN mkdir -p out && javac -d out Code/backend/*.java
 
 FROM eclipse-temurin:21-jre
 
