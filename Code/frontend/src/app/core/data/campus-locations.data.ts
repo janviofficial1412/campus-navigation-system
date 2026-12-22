@@ -4,7 +4,7 @@ export const CAMPUS_LOCATIONS: CampusLocation[] = [
   { name: 'Main Building (Block 0)', connectedNodes: ['E1', 'E2', 'E3']},
   { name: 'Library', connectedNodes: ['E4'] },
   { name: 'Admission Cell', connectedNodes: ['E5'] },
-  { name: 'Block 2 – Electrical/Civil/Computer', connectedNodes: ['E6', 'E7', 'E8'],
+  { name: 'Block 2 – EC/Computer', connectedNodes: ['E6', 'E7', 'E8'],
     markerCoordinates: {
       latitude: 23.0337577,
       longitude: 72.5477711

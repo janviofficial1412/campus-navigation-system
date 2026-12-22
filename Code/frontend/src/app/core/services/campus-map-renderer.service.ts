@@ -70,7 +70,7 @@ export class CampusMapRendererService {
         [72.5567, 23.0433]
       ],
       renderWorldCopies: false,
-      minZoom: 17.0
+      minZoom: 15.5
     });
 
     this.map.addControl(
