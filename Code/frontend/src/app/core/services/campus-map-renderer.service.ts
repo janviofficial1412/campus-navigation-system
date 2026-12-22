@@ -36,6 +36,8 @@ export class CampusMapRendererService {
 
   private readonly navigationZoom = 18;
   private readonly navigationPitch = 60;
+  private recenterButton?: HTMLButtonElement;
+  private lastFollowUpdateAt?: number;
 
   private readonly travelledSourceId = 'travelled-route';
   private readonly remainingSourceId = 'remaining-route';
@@ -84,6 +86,7 @@ export class CampusMapRendererService {
     this.map.on('load', () => {
       this.applyMapTheme();
       this.setupThemeToggle();
+      this.setupRecenterButton();
     });
 
     this.map.on('zoomend', () => {
@@ -122,6 +125,38 @@ export class CampusMapRendererService {
       this.applyMapTheme();
       this.updateThemeButton(button);
     });
+  }
+
+  private setupRecenterButton(): void {
+    if (!this.map) return;
+
+    const button = document.createElement('button');
+    console.log('Recenter button setup called');
+
+    button.type = 'button';
+    button.className = 'recenter-button';
+    button.textContent = '◎';
+    button.setAttribute('aria-label', 'Recenter map');
+    button.title = 'Recenter map';
+
+    button.addEventListener('click', () => {
+
+      const isGpsFresh =
+        this.lastFollowCoordinates &&
+        this.lastFollowUpdateAt &&
+        Date.now() - this.lastFollowUpdateAt <= 15000;
+
+      if (isGpsFresh) {
+        this.recenterOnUser([...this.lastFollowCoordinates!]);
+      } else {
+        this.lastFollowCoordinates = undefined;
+        this.lastFollowUpdateAt = undefined;
+        this.recenterOnCampus();
+      }
+
+    });
+
+    this.map.getContainer().appendChild(button);
   }
 
   private updateThemeButton(button: HTMLElement): void {
@@ -660,13 +695,18 @@ export class CampusMapRendererService {
 
   followUser(coordinates: [number, number]): void {
 
-    if (!this.map || !this.autoFollowEnabled) return;
+    if (!this.map) return;
+
+    this.lastFollowCoordinates = [...coordinates];
+
+    if (!this.autoFollowEnabled) return;
 
     let bearing = this.map.getBearing();
 
     if (this.lastFollowCoordinates) {
 
       const [previousLng, previousLat] = this.lastFollowCoordinates;
+      this.lastFollowUpdateAt = Date.now();
       const [currentLng, currentLat] = coordinates;
 
       const latDifference = currentLat - previousLat;
@@ -697,8 +737,6 @@ export class CampusMapRendererService {
       }
     }
 
-    this.lastFollowCoordinates = [...coordinates];
-
     this.map.easeTo({
       center: coordinates,
       zoom: this.navigationZoom,
@@ -715,6 +753,21 @@ export class CampusMapRendererService {
     this.lastFollowCoordinates = undefined;
 
     this.followUser(coordinates);
+  }
+
+  recenterOnCampus(): void {
+    if (!this.map) return;
+
+    this.autoFollowEnabled = false;
+    this.lastFollowCoordinates = undefined;
+
+    this.map.easeTo({
+      center: [72.546833, 23.034320],
+      zoom: 17,
+      pitch: 60,
+      bearing: -20,
+      duration: 800
+    });
   }
 
   destroy(): void {

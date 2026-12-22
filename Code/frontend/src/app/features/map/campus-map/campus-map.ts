@@ -214,6 +214,8 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
     this.routeDistance = null;
     this.routeStatus = '';
+
+    this.onSourceChange();
   }
 
   onSourceChange(): void {
@@ -409,6 +411,13 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
           this.displayRoute(response);
 
+          if (this.routeDistance === null) {
+            this.gpsRouteInitialized = false;
+            this.isNavigationActive = false;
+            this.routeStatus = 'Unable to display route.';
+            return;
+          }
+
           this.gpsRouteInitialized = true;
           this.isNavigationActive = true;
 
@@ -490,7 +499,7 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     this.gpsSubscription?.unsubscribe();
     this.gpsSubscription = undefined;
 
-    this.gpsRouteRequestSubscription?.unsubscribe();
+    this.routeApi.cancelRerouteRequest();
     this.gpsRouteRequestSubscription = undefined;
 
     this.gpsRouteRequestInProgress = false;
@@ -537,7 +546,11 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
         this.travelledDistance
       );
 
-    this.mapRenderer.updateRouteProgress(progress);
+    this.mapRenderer.updateRouteProgress({
+      ...progress,
+      travelledDistance: this.lastProgressDistance,
+      remainingDistance: this.remainingDistance
+    });
 
     this.cdr.detectChanges();
 
@@ -593,18 +606,6 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     }
 
     return reached;
-  }
-
-  recenterMap(): void {
-
-    if (!this.latestGpsPosition) {
-      return;
-    }
-
-    this.mapRenderer.recenterOnUser([
-      this.latestGpsPosition.longitude,
-      this.latestGpsPosition.latitude
-    ]);
   }
 
   ngOnDestroy(): void {

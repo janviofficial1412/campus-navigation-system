@@ -32,7 +32,14 @@ export class GpsLocationService {
         },
 
         error => {
-          observer.error(error);
+          // Permission denial is permanent until the user changes browser permissions.
+          if (error.code === 1) {
+            observer.error(error);
+            return;
+          }
+
+          // Temporary GPS failures should not terminate the watch.
+          console.warn('Temporary GPS issue:', error.message);
         },
 
         {

@@ -169,7 +169,7 @@
   }
 }
 
-.recenter-button {
+:host ::ng-deep .recenter-button {
   position: absolute;
   right: 24px;
   bottom: 30px;
@@ -221,7 +221,7 @@
     }
   }
 
-  .recenter-button {
+  :host ::ng-deep .recenter-button {
     right: 16px;
     bottom: 20px;
     width: 44px;

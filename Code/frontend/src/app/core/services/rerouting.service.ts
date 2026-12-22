@@ -41,7 +41,12 @@ export class ReroutingService {
       return EMPTY;
     }
 
-    if (progress.distanceFromRoute > this.OFF_ROUTE_THRESHOLD) {
+    const accuracyAwareThreshold = Math.max(
+      this.OFF_ROUTE_THRESHOLD,
+      position.accuracy * 1.5
+    );
+
+    if (progress.distanceFromRoute > accuracyAwareThreshold) {
       this.offRouteCount++;
     } else {
       this.offRouteCount = 0;
