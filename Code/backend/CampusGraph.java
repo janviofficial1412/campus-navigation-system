@@ -200,8 +200,6 @@ public class CampusGraph {
         addEdge("J4", "E26", 49);
         addEdge("J3", "E26", 96);
 
-        addEdge("J2", "E27", 54);
-
         addEdge("J3", "E28", 19);
 
         addEdge("J3", "E29", 90);
@@ -212,6 +210,9 @@ public class CampusGraph {
 
         addEdge("J3", "E31", 69);
         addEdge("J4", "E31", 118);
+
+        addEdge("J17", "E32", 76);
+        addEdge("J2", "E32", 121);
 
         // Building and location mappings
         addLocation("Main Building (Block 0)", "E1", "E2", "E3");
@@ -231,7 +232,6 @@ public class CampusGraph {
         addLocation("Girls Hostel", "E23");
         addLocation("Civil Lawn", "E24");
         addLocation("Cricket Ground", "J7", "J8", "J11");
-        addLocation("Hostel D", "E27");
         addLocation("Hostel A", "E28");
         addLocation("Hostel B", "E29");
         addLocation("Hostel C", "E30");

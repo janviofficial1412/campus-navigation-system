@@ -47,9 +47,16 @@ export const CAMPUS_NODES: Record<string, CampusNode> = {
   E24: { id: 'E24', type: 'entrance', coordinates: { latitude: 23.034756, longitude: 72.546726 } },
   E25: { id: 'E25', type: 'entrance', coordinates: { latitude: 23.032662, longitude: 72.546663 } },
   E26: { id: 'E26', type: 'entrance', coordinates: { latitude: 23.032455, longitude: 72.546728 } },
-  E27: { id: 'E27', type: 'entrance', coordinates: { latitude: 23.032330, longitude: 72.548609 } },
   E28: { id: 'E28', type: 'entrance', coordinates: { latitude: 23.032164, longitude: 72.547646 } },
   E29: { id: 'E29', type: 'entrance', coordinates: { latitude: 23.032075, longitude: 72.546874 } },
   E30: { id: 'E30', type: 'entrance', coordinates: { latitude: 23.031996, longitude: 72.546072 } },
-  E31: { id: 'E31', type: 'entrance', coordinates: { latitude: 23.032674, longitude: 72.547211 } }
+  E31: { id: 'E31', type: 'entrance', coordinates: { latitude: 23.032674, longitude: 72.547211 } },
+  E32: {
+    id: 'E32',
+    type: 'entrance',
+    coordinates: {
+      latitude: 23.033716,
+      longitude: 72.548512
+    }
+  },
 };

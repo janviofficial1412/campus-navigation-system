@@ -1,36 +1,41 @@
-@if (hasArrived) {
-<div class="arrival-banner" role="status">
-  <span class="arrival-icon">✓</span>
-  <div>
-    <h3>You've arrived!</h3>
-    <p>You have reached {{ destination }}.</p>
-  </div>
-</div>
-}
-
 <details class="route-panel-container" open>
   <summary
     class="panel-toggle-button"
     aria-label="Collapse or expand route panel"
     title="Collapse or expand route panel">
-    <span class="toggle-arrow"><</span>
+    <svg class="toggle-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m15 18-6-6 6-6" />
+    </svg>
   </summary>
 
   <div class="route-panel">
+    @if (hasArrived) {
+    <div class="arrival-banner" role="status">
+      <span class="arrival-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m5 12 5 5L20 7" />
+        </svg>
+      </span>
+      <div class="arrival-copy">
+        <h3>You have arrived</h3>
+        <p>Reached {{ destination }}.</p>
+      </div>
+    </div>
+    }
 
     <header class="panel-header">
       <div class="panel-heading">
-        <span class="panel-eyebrow">LDCE CAMPUS</span>
+        <span class="panel-eyebrow">LDCE Campus</span>
         <h2>Find your way</h2>
-        <p>Choose a starting point and destination.</p>
+        <p>Select a starting point and destination.</p>
       </div>
     </header>
 
     <div class="location-form">
       <div class="location-field">
-        <label for="source">FROM</label>
+        <label for="source">From</label>
         <div class="select-wrapper source-select">
-          <span class="location-indicator source-indicator"></span>
+          <span class="location-indicator source-indicator" aria-hidden="true"></span>
           <select id="source" [(ngModel)]="source" (ngModelChange)="onSourceChange()">
             <option value="">Choose starting location</option>
             <option value="Your Location">Your Location</option>
@@ -42,7 +47,7 @@
       </div>
 
       <div class="location-connector">
-        <span></span>
+        <span class="connector-line" aria-hidden="true"></span>
         <button
           type="button"
           class="swap-button"
@@ -50,15 +55,17 @@
           [disabled]="!source || !destination"
           aria-label="Swap starting location and destination"
           title="Swap locations">
-          ⇅
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 16V4m0 0-3 3m3-3 3 3" />
+            <path d="M17 8v12m0 0-3-3m3 3 3-3" />
+          </svg>
         </button>
-        <span></span>
       </div>
 
       <div class="location-field">
-        <label for="destination">TO</label>
+        <label for="destination">To</label>
         <div class="select-wrapper destination-select">
-          <span class="location-indicator destination-indicator"></span>
+          <span class="location-indicator destination-indicator" aria-hidden="true"></span>
           <select id="destination" [(ngModel)]="destination">
             <option value="">Choose destination</option>
             @for (location of locations; track location.name) {
@@ -75,11 +82,13 @@
       (click)="findRoute()"
       [disabled]="loading">
       @if (loading) {
-      <span class="button-spinner"></span>
+      <span class="button-spinner" aria-hidden="true"></span>
       <span>Finding route...</span>
       } @else {
       <span>Find route</span>
-      <span class="button-arrow">→</span>
+      <svg class="button-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14m-6-6 6 6-6 6" />
+      </svg>
       }
     </button>
 
@@ -96,36 +105,48 @@
 
     @if (routeDistance !== null) {
     <div class="route-distance">
-      <span class="distance-label">ROUTE DISTANCE</span>
+      <span class="distance-label">Route distance</span>
       <strong>{{ routeDistance }} m</strong>
     </div>
     }
 
     @if (source === 'Your Location' && remainingDistance !== null) {
     <div class="route-progress">
-      <p>Travelled: {{ travelledDistance.toFixed(0) }} metres</p>
-      <p>Remaining: {{ remainingDistance.toFixed(0) }} metres</p>
+      <p>Travelled: {{ travelledDistance.toFixed(0) }} m</p>
+      <p>Remaining: {{ remainingDistance.toFixed(0) }} m</p>
     </div>
     }
 
     @if (instructionState.current) {
     <div class="navigation-instruction">
       <div class="instruction-header">
-        <span>UPCOMING TURN</span>
+        <span>Upcoming turn</span>
       </div>
 
       <div class="instruction-content">
-          <span class="turn-icon">
-            @switch (instructionState.current.type) {
-              @case ('left') { ↰ }
-              @case ('right') { ↱ }
-              @case ('uturn') { ↶ }
+        <span class="turn-icon" aria-hidden="true">
+          @switch (instructionState.current.type) {
+            @case ('left') {
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 20v-7a4 4 0 0 0-4-4H5m4-4L5 9l4 4" />
+            </svg>
             }
-          </span>
+            @case ('right') {
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 20v-7a4 4 0 0 1 4-4h7m-4-4 4 4-4 4" />
+            </svg>
+            }
+            @case ('uturn') {
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 20V9a4 4 0 0 0-8 0v8m-3-3 3 3 3-3" />
+            </svg>
+            }
+          }
+        </span>
 
         <div class="instruction-details">
           <h3>{{ instructionState.current.text }}</h3>
-          <p>In {{ instructionState.distanceToTurn?.toFixed(0) }} metres</p>
+          <p>In {{ instructionState.distanceToTurn?.toFixed(0) }} m</p>
         </div>
       </div>
 
@@ -148,6 +169,10 @@
   class="map-theme-toggle"
   aria-label="Switch to dark map theme"
   title="Switch map theme">
-  <span class="theme-icon">☾</span>
+  <span class="theme-icon" aria-hidden="true">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+    </svg>
+  </span>
   <span class="theme-label">Dark mode</span>
 </button>

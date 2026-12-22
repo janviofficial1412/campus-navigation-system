@@ -52,11 +52,11 @@ public class CampusCoordinates {
             Map.entry("E24", new double[]{23.034756, 72.546726}),
             Map.entry("E25", new double[]{23.032662, 72.546663}),
             Map.entry("E26", new double[]{23.032455, 72.546728}),
-            Map.entry("E27", new double[]{23.032330, 72.548609}),
             Map.entry("E28", new double[]{23.032164, 72.547646}),
             Map.entry("E29", new double[]{23.032075, 72.546874}),
             Map.entry("E30", new double[]{23.031996, 72.546072}),
-            Map.entry("E31", new double[]{23.032674, 72.547211})
+            Map.entry("E31", new double[]{23.032674, 72.547211}),
+            Map.entry("E32", new double[]{23.033716, 72.548512})
     );
 
     public static double[] get(String vertex) {

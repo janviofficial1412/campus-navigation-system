@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import {
   Map,
+  MapLayerMouseEvent,
   Marker,
   Popup,
   NavigationControl,
@@ -17,6 +18,40 @@ import { CAMPUS_PATH_WAYPOINTS } from '../data/campus-path-waypoints.data';
 import { RouteResponse } from '../models/route-response.model';
 import { RouteProgress } from './navigation.service';
 
+type LocationCategory = 'academic' | 'facility' | 'residence' | 'open';
+
+interface ThemePalette {
+  background: string;
+  park: string;
+  grass: string;
+  wood: string;
+  residential: string;
+  school: string;
+  hospital: string;
+  pitch: string;
+  water: string;
+  waterway: string;
+  sand: string;
+  building: string;
+  buildingOutline: string;
+  building3d: string;
+  road: string;
+  roadCasing: string;
+  path: string;
+  pathCasing: string;
+  text: string;
+  textHalo: string;
+  route: string;
+  routeCasing: string;
+  travelled: string;
+  markerStroke: string;
+  markerText: string;
+  markerHalo: string;
+  categories: Record<LocationCategory, string>;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -24,7 +59,6 @@ export class CampusMapRendererService {
 
   private map?: Map;
 
-  private campusMarkers: Marker[] = [];
   private routeMarkers: Marker[] = [];
   private activeRouteCoordinates: [number, number][] = [];
   private autoFollowEnabled = true;
@@ -37,7 +71,14 @@ export class CampusMapRendererService {
   private readonly navigationZoom = 18;
   private readonly navigationPitch = 60;
   private recenterButton?: HTMLButtonElement;
+  private themeToggleButton?: HTMLElement;
+  private themeToggleHandler?: () => void;
+  private activePopup?: Popup;
   private lastFollowUpdateAt?: number;
+
+  private readonly campusLocationsSourceId = 'campus-locations';
+  private readonly campusLocationsDotLayerId = 'campus-locations-dots';
+  private readonly campusLocationsLabelLayerId = 'campus-locations-labels';
 
   private readonly travelledSourceId = 'travelled-route';
   private readonly remainingSourceId = 'remaining-route';
@@ -48,9 +89,87 @@ export class CampusMapRendererService {
   private readonly travelledOutlineLayerId = 'travelled-route-outline';
   private readonly remainingOutlineLayerId = 'remaining-route-outline';
 
+  private readonly lightPalette: ThemePalette = {
+    background: '#f3f1e9',
+    park: '#b8dfa5',
+    grass: '#c9e8b5',
+    wood: '#a9d19a',
+    residential: '#eae7e0',
+    school: '#ece7db',
+    hospital: '#f0dede',
+    pitch: '#c6dfb9',
+    water: '#a9d5ed',
+    waterway: '#8bbcd6',
+    sand: '#e8dec6',
+    building: '#d2bda5',
+    buildingOutline: '#a9957e',
+    building3d: '#bfa487',
+    road: '#ffffff',
+    roadCasing: '#c7c1b7',
+    path: '#f7f5f0',
+    pathCasing: '#cbc5ba',
+    text: '#334155',
+    textHalo: 'rgba(255, 255, 255, 0.92)',
+    route: '#245ea8',
+    routeCasing: '#ffffff',
+    travelled: '#94a3b8',
+    markerStroke: '#ffffff',
+    markerText: '#232a33',
+    markerHalo: 'rgba(255, 255, 255, 0.95)',
+    categories: {
+      academic: '#3b6998',
+      facility: '#8a6d3b',
+      residence: '#6d5c84',
+      open: '#4d7c58'
+    }
+  };
+
+  private readonly darkPalette: ThemePalette = {
+    background: '#171c24',
+    park: '#263d35',
+    grass: '#294536',
+    wood: '#203b30',
+    residential: '#1c2129',
+    school: '#22262e',
+    hospital: '#2c2326',
+    pitch: '#20332a',
+    water: '#172e43',
+    waterway: '#203a50',
+    sand: '#282722',
+    building: '#294542',
+    buildingOutline: '#192f2e',
+    building3d: '#365b55',
+    road: '#424b57',
+    roadCasing: '#1b2028',
+    path: '#313945',
+    pathCasing: '#1c222b',
+    text: '#e5eaf0',
+    textHalo: 'rgba(21, 25, 31, 0.88)',
+    route: '#5390d9',
+    routeCasing: '#11161d',
+    travelled: '#64748b',
+    markerStroke: '#15191f',
+    markerText: '#e6ebf0',
+    markerHalo: 'rgba(21, 25, 31, 0.92)',
+    categories: {
+      academic: '#6898cc',
+      facility: '#c2a167',
+      residence: '#9c8cb5',
+      open: '#76a882'
+    }
+  };
+
   initialize(container: string): Map {
 
     const isMobile = window.innerWidth <= 768;
+
+    this.currentTheme =
+      localStorage.getItem(this.themeStorageKey) === 'dark'
+        ? 'dark'
+        : 'light';
+
+    // Sync document theme immediately to avoid a light-to-dark flash on load.
+    this.syncDocumentTheme();
 
     setWorkerUrl(
       new URL('maplibre-gl-worker.mjs', document.baseURI).href
@@ -80,19 +199,11 @@ export class CampusMapRendererService {
       'top-right'
     );
 
-    this.currentTheme =
-      localStorage.getItem(this.themeStorageKey) === 'dark'
-        ? 'dark'
-        : 'light';
+    this.setupThemeToggle();
+    this.setupRecenterButton();
 
     this.map.on('load', () => {
       this.applyMapTheme();
-      this.setupThemeToggle();
-      this.setupRecenterButton();
-    });
-
-    this.map.on('zoomend', () => {
-      this.updateCampusMarkerVisibility();
     });
 
     this.map.on('error', event => {
@@ -106,15 +217,38 @@ export class CampusMapRendererService {
     return this.map;
   }
 
+  private getPalette(): ThemePalette {
+    return this.currentTheme === 'dark'
+      ? this.darkPalette
+      : this.lightPalette;
+  }
+
+  private syncDocumentTheme(): void {
+    document.documentElement.dataset['mapTheme'] = this.currentTheme;
+
+    const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeColorMeta) {
+      themeColorMeta.setAttribute(
+        'content',
+        this.currentTheme === 'dark' ? '#15191f' : '#f1efe9'
+      );
+    }
+  }
+
   private setupThemeToggle(): void {
 
     const button = document.getElementById('map-theme-toggle');
 
     if (!button) return;
 
-    this.updateThemeButton(button);
+    if (this.themeToggleButton && this.themeToggleHandler) {
+      this.themeToggleButton.removeEventListener(
+        'click',
+        this.themeToggleHandler
+      );
+    }
 
-    button.addEventListener('click', () => {
+    const handleClick = (): void => {
 
       this.currentTheme =
         this.currentTheme === 'light' ? 'dark' : 'light';
@@ -126,20 +260,27 @@ export class CampusMapRendererService {
 
       this.applyMapTheme();
       this.updateThemeButton(button);
-    });
+    };
+
+    this.themeToggleButton = button;
+    this.themeToggleHandler = handleClick;
+
+    this.updateThemeButton(button);
+    button.addEventListener('click', handleClick);
   }
 
   private setupRecenterButton(): void {
     if (!this.map) return;
 
+    this.recenterButton?.remove();
+
     const button = document.createElement('button');
-    console.log('Recenter button setup called');
 
     button.type = 'button';
     button.className = 'recenter-button';
-    button.textContent = '◎';
     button.setAttribute('aria-label', 'Recenter map');
     button.title = 'Recenter map';
+    button.appendChild(this.createLocateIcon());
 
     button.addEventListener('click', () => {
 
@@ -158,6 +299,7 @@ export class CampusMapRendererService {
 
     });
 
+    this.recenterButton = button;
     this.map.getContainer().appendChild(button);
   }
 
@@ -167,99 +309,51 @@ export class CampusMapRendererService {
     const label = button.querySelector('.theme-label');
 
     if (this.currentTheme === 'light') {
-      if (icon) icon.textContent = '☾';
+      icon?.replaceChildren(this.createMoonIcon());
       if (label) label.textContent = 'Dark mode';
-
-      button.setAttribute(
-        'aria-label',
-        'Switch to dark map theme'
-      );
-
+      button.setAttribute('aria-label', 'Switch to dark map theme');
     } else {
-      if (icon) icon.textContent = '☀';
+      icon?.replaceChildren(this.createSunIcon());
       if (label) label.textContent = 'Light mode';
-
-      button.setAttribute(
-        'aria-label',
-        'Switch to light map theme'
-      );
+      button.setAttribute('aria-label', 'Switch to light map theme');
     }
   }
 
   private applyMapTheme(): void {
 
+    this.syncDocumentTheme();
+
     if (!this.map || !this.map.isStyleLoaded()) return;
 
-    const dark = this.currentTheme === 'dark';
+    const colors = this.getPalette();
 
-    const colors = dark ? {
-
-      background: '#171c24',
-
-      park: '#263d35',
-      grass: '#294536',
-      wood: '#203b30',
-
-      residential: '#252b35',
-      school: '#34343a',
-      hospital: '#493238',
-      pitch: '#294a3a',
-
-      water: '#172e43',
-      waterway: '#244761',
-
-      sand: '#38352e',
-
-      building: '#35494C',
-      building3d: '#486064',
-
-      road: '#424b57',
-      roadCasing: '#252c36',
-
-      text: '#e5eaf0'
-
-    } : {
-
-      background: '#f3f1e9',
-
-      park: '#b8dfa5',
-      grass: '#c9e8b5',
-      wood: '#a9d19a',
-
-      residential: '#eee9df',
-      school: '#f5e6b8',
-      hospital: '#f4d6d6',
-      pitch: '#a9d99a',
-
-      water: '#a9d5ed',
-      waterway: '#8bc9e8',
-
-      sand: '#eadbb5',
-
-      building: '#e6d8c7',
-      building3d: '#dfc5a8',
-
-      road: '#ffffff',
-      roadCasing: '#d8d5ce',
-
-      text: '#334155'
-
-    };
+    type SupportedPaintProperty =
+      | 'background-color'
+      | 'fill-color'
+      | 'fill-outline-color'
+      | 'line-color'
+      | 'fill-extrusion-color'
+      | 'fill-extrusion-opacity'
+      | 'text-color'
+      | 'text-halo-color'
+      | 'text-halo-width'
+      | 'icon-opacity'
+      | 'text-opacity'
+      | 'circle-color'
+      | 'circle-stroke-color';
 
     const setPaint = (
       layer: string,
-      property:
-        | 'background-color'
-        | 'fill-color'
-        | 'line-color'
-        | 'fill-extrusion-color'
-        | 'fill-extrusion-opacity'
-        | 'text-color',
-      value: string | number
+      property: SupportedPaintProperty,
+      value: string | number | unknown[]
     ): void => {
 
-      if (this.map?.getLayer(layer)) {
-        this.map.setPaintProperty(layer, property, value);
+      if (!this.map?.getLayer(layer)) return;
+
+      try {
+        this.map.setPaintProperty(layer, property, value as never);
+      } catch {
+        // Skip paint properties unsupported by a given style layer.
       }
     };
 
@@ -281,71 +375,89 @@ export class CampusMapRendererService {
     setPaint('landcover_sand', 'fill-color', colors.sand);
 
     setPaint('building', 'fill-color', colors.building);
+    setPaint('building', 'fill-outline-color', colors.buildingOutline);
 
-    setPaint(
-      'building-3d',
-      'fill-extrusion-color',
-      colors.building3d
-    );
+    setPaint('building-3d', 'fill-extrusion-color', colors.building3d);
+    setPaint('building-3d', 'fill-extrusion-opacity', 0.92);
 
-    setPaint('building-3d', 'fill-extrusion-opacity', 1);
+    const customLayerIds = new Set([
+      this.campusLocationsDotLayerId,
+      this.campusLocationsLabelLayerId,
+      this.travelledLayerId,
+      this.travelledOutlineLayerId,
+      this.remainingLayerId,
+      this.remainingOutlineLayerId
+    ]);
 
-    const roadLayers = [
-      'road_motorway_link',
-      'road_service_track',
-      'road_link',
-      'road_minor',
-      'road_secondary_tertiary',
-      'road_trunk_primary',
-      'road_motorway',
-      'bridge_motorway_link',
-      'bridge_service_track',
-      'bridge_link',
-      'bridge_street',
-      'bridge_secondary_tertiary',
-      'bridge_trunk_primary',
-      'bridge_motorway'
-    ];
+    const styleLayers = this.map.getStyle().layers ?? [];
 
-    roadLayers.forEach(layer => {
-      setPaint(layer, 'line-color', colors.road);
-    });
+    styleLayers.forEach(layer => {
+      if (customLayerIds.has(layer.id)) return;
 
-    const roadCasings = [
-      'road_motorway_link_casing',
-      'road_service_track_casing',
-      'road_link_casing',
-      'road_minor_casing',
-      'road_secondary_tertiary_casing',
-      'road_trunk_primary_casing',
-      'road_motorway_casing',
-      'bridge_motorway_link_casing',
-      'bridge_service_track_casing',
-      'bridge_link_casing',
-      'bridge_street_casing',
-      'bridge_secondary_tertiary_casing',
-      'bridge_trunk_primary_casing',
-      'bridge_motorway_casing'
-    ];
+      const sourceLayer = 'source-layer' in layer ? layer['source-layer'] : undefined;
 
-    roadCasings.forEach(layer => {
-      setPaint(layer, 'line-color', colors.roadCasing);
-    });
-
-    // Update map label colours.
-    this.map.getStyle().layers.forEach(layer => {
-
+      // Keep roads, service tracks, and pedestrian paths clearly distinguished.
       if (
-        layer.type === 'symbol' &&
-        this.map?.getLayer(layer.id)
+        layer.type === 'line' &&
+        sourceLayer === 'transportation' &&
+        !layer.id.includes('rail') &&
+        !layer.id.includes('aeroway') &&
+        !layer.id.includes('ferry')
       ) {
-        const paint = layer.paint ?? {};
+        const isPath =
+          layer.id.includes('path') ||
+          layer.id.includes('pedestrian') ||
+          layer.id.includes('foot');
+        const isCasing = layer.id.includes('casing');
 
+        if (isPath) {
+          setPaint(layer.id, 'line-color', isCasing ? colors.pathCasing : colors.path);
+        } else {
+          setPaint(layer.id, 'line-color', isCasing ? colors.roadCasing : colors.road);
+        }
+        return;
+      }
+
+      if (layer.type === 'symbol') {
+        const paint = layer.paint ?? {};
         if ('text-color' in paint || layer.layout?.['text-field']) {
           setPaint(layer.id, 'text-color', colors.text);
+          setPaint(layer.id, 'text-halo-color', colors.textHalo);
+          setPaint(layer.id, 'text-halo-width', 1.4);
+        }
+
+        // Soften generic OSM POIs so campus location labels stay readable without clutter.
+        if (layer.id.startsWith('poi')) {
+          setPaint(layer.id, 'icon-opacity', 0.55);
+          setPaint(layer.id, 'text-opacity', 0.55);
         }
       }
     });
+
+    // Update campus marker layers when the theme changes.
+    if (this.map.getLayer(this.campusLocationsDotLayerId)) {
+      setPaint(this.campusLocationsDotLayerId, 'circle-color', [
+        'match',
+        ['get', 'category'],
+        'academic', colors.categories.academic,
+        'facility', colors.categories.facility,
+        'residence', colors.categories.residence,
+        'open', colors.categories.open,
+        colors.categories.academic
+      ]);
+      setPaint(this.campusLocationsDotLayerId, 'circle-stroke-color', colors.markerStroke);
+    }
+
+    if (this.map.getLayer(this.campusLocationsLabelLayerId)) {
+      setPaint(this.campusLocationsLabelLayerId, 'text-color', colors.markerText);
+      setPaint(this.campusLocationsLabelLayerId, 'text-halo-color', colors.markerHalo);
+    }
+
+    // Update active route styling if a route is currently displayed.
+    setPaint(this.remainingLayerId, 'line-color', colors.route);
+    setPaint(this.remainingOutlineLayerId, 'line-color', colors.routeCasing);
+    setPaint(this.travelledLayerId, 'line-color', colors.travelled);
+    setPaint(this.travelledOutlineLayerId, 'line-color', colors.routeCasing);
   }
 
   addCampusMarkers(): void {
@@ -353,6 +465,21 @@ export class CampusMapRendererService {
     if (!this.map) return;
 
     const displayedLocations = new Set<string>();
+
+    const features: Array<{
+      type: 'Feature';
+      properties: {
+        name: string;
+        label: string;
+        category: LocationCategory;
+        categoryLabel: string;
+        priority: number;
+      };
+      geometry: {
+        type: 'Point';
+        coordinates: [number, number];
+      };
+    }> = [];
 
     Object.values(CAMPUS_NODES).forEach(node => {
 
@@ -366,68 +493,194 @@ export class CampusMapRendererService {
 
       displayedLocations.add(location.name);
 
-      const element = document.createElement('div');
-      element.className = 'entrance-marker';
+      const category = this.getLocationCategory(location.name);
+      const coordinates: [number, number] = location.markerCoordinates
+        ? [
+          location.markerCoordinates.longitude,
+          location.markerCoordinates.latitude
+        ]
+        : [
+          node.coordinates.longitude,
+          node.coordinates.latitude
+        ];
 
-      element.classList.toggle(
-        'is-dark',
-        this.currentTheme === 'dark'
-      );
-
-      const icon = document.createElement('span');
-      icon.className = 'entrance-marker-icon';
-      icon.textContent = this.getLocationIcon(location.name);
-
-      const label = document.createElement('span');
-      label.className = 'entrance-marker-label';
-      label.textContent = location.name;
-
-      element.append(icon, label);
-
-      const popupContent = document.createElement('div');
-      const title = document.createElement('strong');
-
-      title.textContent = location.name;
-      popupContent.appendChild(title);
-
-      const popup = new Popup({
-        offset: 18,
-        closeButton: true
-      }).setDOMContent(popupContent);
-
-      const marker = new Marker({
-        element,
-        anchor: 'center'
-      })
-        .setLngLat(
-          location.markerCoordinates
-            ? [
-              location.markerCoordinates.longitude,
-              location.markerCoordinates.latitude
-            ]
-            : [
-              node.coordinates.longitude,
-              node.coordinates.latitude
-            ]
-        )
-        .setPopup(popup)
-        .addTo(this.map!);
-
-      this.campusMarkers.push(marker);
-      element.dataset['locationMarker'] = 'true';
+      features.push({
+        type: 'Feature',
+        properties: {
+          name: location.name,
+          label: location.name,
+          category,
+          categoryLabel: this.getCategoryLabel(category),
+          priority: this.getLocationPriority(location.name)
+        },
+        geometry: {
+          type: 'Point',
+          coordinates
+        }
+      });
     });
+
+    const data = {
+      type: 'FeatureCollection' as const,
+      features
+    };
+
+    const existingSource = this.map.getSource(
+      this.campusLocationsSourceId
+    ) as GeoJSONSource | undefined;
+
+    if (existingSource) {
+      existingSource.setData(data);
+      return;
+    }
+
+    const colors = this.getPalette();
+    const fontStack = this.resolveMapFontStack();
+
+    this.map.addSource(this.campusLocationsSourceId, {
+      type: 'geojson',
+      data
+    });
+
+    this.map.addLayer({
+      id: this.campusLocationsDotLayerId,
+      type: 'circle',
+      source: this.campusLocationsSourceId,
+      minzoom: 15.2,
+      paint: {
+        'circle-radius': [
+          'interpolate', ['linear'], ['zoom'],
+          16, 5,
+          18, 6.5
+        ],
+        'circle-color': [
+          'match',
+          ['get', 'category'],
+          'academic', colors.categories.academic,
+          'facility', colors.categories.facility,
+          'residence', colors.categories.residence,
+          'open', colors.categories.open,
+          colors.categories.academic
+        ],
+        'circle-stroke-width': 1.75,
+        'circle-stroke-color': colors.markerStroke,
+        'circle-opacity': [
+          'interpolate', ['linear'], ['zoom'],
+          15.2, 0,
+          15.8, 1
+        ],
+        'circle-stroke-opacity': [
+          'interpolate', ['linear'], ['zoom'],
+          15.2, 0,
+          15.8, 1
+        ]
+      }
+    });
+
+    this.map.addLayer({
+      id: this.campusLocationsLabelLayerId,
+      type: 'symbol',
+      source: this.campusLocationsSourceId,
+      minzoom: 15.8,
+      layout: {
+        'text-field': ['get', 'label'],
+        'text-font': fontStack,
+        'text-size': [
+          'interpolate', ['linear'], ['zoom'],
+          16, 11,
+          18, 12.5
+        ],
+        'text-variable-anchor': ['top', 'bottom', 'right', 'left'],
+        'text-radial-offset': 0.75,
+        'text-justify': 'auto',
+        'text-max-width': 10,
+        'text-line-height': 1.2,
+        'text-allow-overlap': false,
+        'text-optional': true,
+        'symbol-sort-key': ['get', 'priority']
+      },
+      paint: {
+        'text-color': colors.markerText,
+        'text-halo-color': colors.markerHalo,
+        'text-halo-width': 1.6,
+        'text-halo-blur': 0.3,
+        'text-opacity': [
+          'interpolate', ['linear'], ['zoom'],
+          15.8, 0,
+          16.4, 1
+        ]
+      }
+    });
+
+    this.map.on('click', this.campusLocationsDotLayerId, this.handleLocationClick);
+    this.map.on('click', this.campusLocationsLabelLayerId, this.handleLocationClick);
+
+    this.map.on('mouseenter', this.campusLocationsDotLayerId, this.handleLocationEnter);
+    this.map.on('mouseleave', this.campusLocationsDotLayerId, this.handleLocationLeave);
+    this.map.on('mouseenter', this.campusLocationsLabelLayerId, this.handleLocationEnter);
+    this.map.on('mouseleave', this.campusLocationsLabelLayerId, this.handleLocationLeave);
   }
 
-  private updateCampusMarkerVisibility(): void {
+  private readonly handleLocationClick = (event: MapLayerMouseEvent): void => {
     if (!this.map) return;
 
-    const zoom = this.map.getZoom();
-    const visible = zoom >= 17;
+    const feature = event.features?.[0];
+    if (!feature || feature.geometry.type !== 'Point') return;
 
-    this.campusMarkers.forEach(marker => {
-      const element = marker.getElement();
-      element.style.display = visible ? 'flex' : 'none';
-    });
+    const name = String(feature.properties?.['name'] ?? '');
+    const categoryLabel = String(feature.properties?.['categoryLabel'] ?? '');
+    const coordinates = feature.geometry.coordinates as [number, number];
+
+    const popupContent = document.createElement('div');
+
+    const title = document.createElement('strong');
+    title.className = 'campus-popup-title';
+    title.textContent = name;
+    popupContent.appendChild(title);
+
+    if (categoryLabel) {
+      const subtitle = document.createElement('span');
+      subtitle.className = 'campus-popup-category';
+      subtitle.textContent = categoryLabel;
+      popupContent.appendChild(subtitle);
+    }
+
+    this.activePopup?.remove();
+    this.activePopup = new Popup({
+      offset: 10,
+      closeButton: true
+    })
+      .setLngLat(coordinates)
+      .setDOMContent(popupContent)
+      .addTo(this.map);
+  };
+
+  private readonly handleLocationEnter = (): void => {
+    if (this.map) {
+      this.map.getCanvas().style.cursor = 'pointer';
+    }
+  };
+
+  private readonly handleLocationLeave = (): void => {
+    if (this.map) {
+      this.map.getCanvas().style.cursor = '';
+    }
+  };
+
+  private resolveMapFontStack(): string[] {
+    const layers = this.map?.getStyle()?.layers ?? [];
+    for (const layer of layers) {
+      if (layer.type === 'symbol') {
+        const font = layer.layout?.['text-font'];
+        if (Array.isArray(font) && font.length > 0 && typeof font[0] === 'string') {
+          if (font[0].toLowerCase().includes('noto sans')) {
+            return ['Noto Sans Bold'];
+          }
+          return [font[0]];
+        }
+      }
+    }
+    return ['Noto Sans Bold'];
   }
 
   renderRoute(response: RouteResponse): boolean {
@@ -494,6 +747,7 @@ export class CampusMapRendererService {
 
     const endElement = document.createElement('div');
     endElement.className = 'route-end-marker';
+    endElement.appendChild(this.createDestinationPin());
 
     this.routeMarkers.push(
       new Marker({
@@ -506,6 +760,7 @@ export class CampusMapRendererService {
 
       new Marker({
         element: endElement,
+        anchor: 'bottom',
         rotationAlignment: 'viewport',
         pitchAlignment: 'viewport'
       })
@@ -530,18 +785,22 @@ export class CampusMapRendererService {
       data: remainingData
     });
 
+    const colors = this.getPalette();
+
     this.addRouteLayers(
       this.travelledSourceId,
       this.travelledOutlineLayerId,
       this.travelledLayerId,
-      '#9ca3af'
+      colors.travelled,
+      colors.routeCasing
     );
 
     this.addRouteLayers(
       this.remainingSourceId,
       this.remainingOutlineLayerId,
       this.remainingLayerId,
-      '#2563eb'
+      colors.route,
+      colors.routeCasing
     );
 
     const bounds = coordinates.reduce(
@@ -549,10 +808,16 @@ export class CampusMapRendererService {
       new LngLatBounds(coordinates[0], coordinates[0])
     );
 
+    const isMobile = window.innerWidth <= 768;
+    const isPanelOpen =
+      document.querySelector('.route-panel-container')?.hasAttribute('open') ?? false;
+
     this.map.fitBounds(bounds, {
-      padding: 100,
+      padding: isMobile
+        ? { top: 88, right: 48, bottom: 88, left: 48 }
+        : { top: 72, right: 72, bottom: 72, left: isPanelOpen ? 368 : 72 },
       maxZoom: 18,
-      duration: 1000
+      duration: 750
     });
 
     return true;
@@ -573,25 +838,30 @@ export class CampusMapRendererService {
     sourceId: string,
     outlineId: string,
     layerId: string,
-    color: string
+    color: string,
+    casingColor: string
   ): void {
 
     if (!this.map) return;
+
+    const beforeLayer = this.map.getLayer(this.campusLocationsDotLayerId)
+      ? this.campusLocationsDotLayerId
+      : undefined;
 
     this.map.addLayer({
       id: outlineId,
       type: 'line',
       source: sourceId,
       paint: {
-        'line-color': '#ffffff',
-        'line-width': 10,
-        'line-opacity': 0.9
+        'line-color': casingColor,
+        'line-width': 8,
+        'line-opacity': 0.92
       },
       layout: {
         'line-cap': 'round',
         'line-join': 'round'
       }
-    });
+    }, beforeLayer);
 
     this.map.addLayer({
       id: layerId,
@@ -599,14 +869,14 @@ export class CampusMapRendererService {
       source: sourceId,
       paint: {
         'line-color': color,
-        'line-width': 6,
+        'line-width': 5,
         'line-opacity': 1
       },
       layout: {
         'line-cap': 'round',
         'line-join': 'round'
       }
-    });
+    }, beforeLayer);
   }
 
   updateRouteProgress(progress: RouteProgress): void {
@@ -763,38 +1033,196 @@ export class CampusMapRendererService {
     this.autoFollowEnabled = false;
     this.lastFollowCoordinates = undefined;
 
+    const isMobile = window.innerWidth <= 768;
+
     this.map.easeTo({
       center: [72.546833, 23.034320],
-      zoom: 17,
+      zoom: isMobile ? 17 : 16.5,
       pitch: 60,
       bearing: -20,
-      duration: 800
+      duration: 750,
+      easing: t => 1 - Math.pow(1 - t, 3)
     });
   }
 
   destroy(): void {
 
+    if (this.themeToggleButton && this.themeToggleHandler) {
+      this.themeToggleButton.removeEventListener(
+        'click',
+        this.themeToggleHandler
+      );
+      this.themeToggleButton = undefined;
+      this.themeToggleHandler = undefined;
+    }
+
+    this.recenterButton?.remove();
+    this.recenterButton = undefined;
+
+    this.activePopup?.remove();
+    this.activePopup = undefined;
+
     this.clearRoute();
 
-    this.campusMarkers.forEach(marker => marker.remove());
-    this.campusMarkers = [];
+    if (this.map) {
+      this.map.off('click', this.campusLocationsDotLayerId, this.handleLocationClick);
+      this.map.off('click', this.campusLocationsLabelLayerId, this.handleLocationClick);
+      this.map.off('mouseenter', this.campusLocationsDotLayerId, this.handleLocationEnter);
+      this.map.off('mouseleave', this.campusLocationsDotLayerId, this.handleLocationLeave);
+      this.map.off('mouseenter', this.campusLocationsLabelLayerId, this.handleLocationEnter);
+      this.map.off('mouseleave', this.campusLocationsLabelLayerId, this.handleLocationLeave);
+
+      if (this.map.isStyleLoaded()) {
+        if (this.map.getLayer(this.campusLocationsLabelLayerId)) {
+          this.map.removeLayer(this.campusLocationsLabelLayerId);
+        }
+        if (this.map.getLayer(this.campusLocationsDotLayerId)) {
+          this.map.removeLayer(this.campusLocationsDotLayerId);
+        }
+        if (this.map.getSource(this.campusLocationsSourceId)) {
+          this.map.removeSource(this.campusLocationsSourceId);
+        }
+      }
+    }
 
     this.map?.remove();
     this.map = undefined;
   }
 
-  private getLocationIcon(name: string): string {
-
+  private getLocationCategory(name: string): LocationCategory {
     const value = name.toLowerCase();
 
-    if (value.includes('library')) return '▤';
-    if (value.includes('canteen')) return '☕';
-    if (value.includes('hostel')) return '⌂';
-    if (value.includes('ground') || value.includes('court')) return '⚽';
-    if (value.includes('lawn')) return '🌳';
-    if (value.includes('admission')) return '▣';
-    if (value.includes('workshop') || value.includes('store')) return '⚙';
+    if (
+      value.includes('library') ||
+      value.includes('canteen') ||
+      value.includes('admission') ||
+      value.includes('store') ||
+      value.includes('workshop')
+    ) {
+      return 'facility';
+    }
 
-    return '▦';
+    if (value.includes('hostel')) {
+      return 'residence';
+    }
+
+    if (
+      value.includes('ground') ||
+      value.includes('court') ||
+      value.includes('lawn')
+    ) {
+      return 'open';
+    }
+
+    return 'academic';
+  }
+
+  private getCategoryLabel(category: LocationCategory): string {
+    switch (category) {
+      case 'facility':
+        return 'Campus facility';
+      case 'residence':
+        return 'Hostel residence';
+      case 'open':
+        return 'Open space & sports';
+      default:
+        return 'Academic building';
+    }
+  }
+
+  private getLocationPriority(name: string): number {
+    const value = name.toLowerCase();
+
+    if (value.includes('main building')) return 1;
+    if (value.includes('library')) return 2;
+    if (value.includes('admission')) return 3;
+    if (value.includes('canteen')) return 4;
+    if (value.includes('civil lawn')) return 5;
+    if (value.includes('block ')) return 6;
+    if (value.includes('hostel')) return 7;
+    return 8;
+  }
+
+  private createSvgElement(
+    width: number,
+    height: number,
+    viewBox: string,
+    children: SVGElement[]
+  ): SVGSVGElement {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('width', String(width));
+    svg.setAttribute('height', String(height));
+    svg.setAttribute('viewBox', viewBox);
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    children.forEach(child => svg.appendChild(child));
+    return svg;
+  }
+
+  private createStrokePath(d: string, strokeWidth = 1.8): SVGPathElement {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('stroke', 'currentColor');
+    path.setAttribute('stroke-width', String(strokeWidth));
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
+    return path;
+  }
+
+  private createCircle(
+    cx: number,
+    cy: number,
+    r: number,
+    strokeWidth = 1.8
+  ): SVGCircleElement {
+    const circle = document.createElementNS(SVG_NS, 'circle');
+    circle.setAttribute('cx', String(cx));
+    circle.setAttribute('cy', String(cy));
+    circle.setAttribute('r', String(r));
+    circle.setAttribute('stroke', 'currentColor');
+    circle.setAttribute('stroke-width', String(strokeWidth));
+    return circle;
+  }
+
+  private createMoonIcon(): SVGSVGElement {
+    return this.createSvgElement(16, 16, '0 0 24 24', [
+      this.createStrokePath('M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z')
+    ]);
+  }
+
+  private createSunIcon(): SVGSVGElement {
+    return this.createSvgElement(16, 16, '0 0 24 24', [
+      this.createCircle(12, 12, 4),
+      this.createStrokePath(
+        'M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41'
+      )
+    ]);
+  }
+
+  private createLocateIcon(): SVGSVGElement {
+    return this.createSvgElement(18, 18, '0 0 24 24', [
+      this.createCircle(12, 12, 3),
+      this.createCircle(12, 12, 7),
+      this.createStrokePath('M12 2v3m0 14v3M2 12h3m14 0h3')
+    ]);
+  }
+
+  private createDestinationPin(): SVGSVGElement {
+    const pin = document.createElementNS(SVG_NS, 'path');
+    pin.setAttribute(
+      'd',
+      'M14 1.5C7.1 1.5 1.5 7.1 1.5 14c0 8.6 11.1 19.4 11.6 19.9a1.25 1.25 0 0 0 1.8 0C15.4 33.4 26.5 22.6 26.5 14 26.5 7.1 20.9 1.5 14 1.5z'
+    );
+    pin.setAttribute('fill', 'var(--destination-pin, #c93b32)');
+    pin.setAttribute('stroke', '#ffffff');
+    pin.setAttribute('stroke-width', '2');
+
+    const centerDot = document.createElementNS(SVG_NS, 'circle');
+    centerDot.setAttribute('cx', '14');
+    centerDot.setAttribute('cy', '13.5');
+    centerDot.setAttribute('r', '4.5');
+    centerDot.setAttribute('fill', '#ffffff');
+
+    return this.createSvgElement(28, 36, '0 0 28 36', [pin, centerDot]);
   }
 }
