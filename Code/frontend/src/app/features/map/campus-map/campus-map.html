@@ -1,173 +1,144 @@
-<div class="route-panel">
-
-  @if (hasArrived) {
-  <div class="arrival-banner" role="status">
-    <span class="arrival-icon">✓</span>
-    <div>
-      <h3>You've arrived!</h3>
-      <p>You have reached {{ destination }}.</p>
-    </div>
+@if (hasArrived) {
+<div class="arrival-banner" role="status">
+  <span class="arrival-icon">✓</span>
+  <div>
+    <h3>You've arrived!</h3>
+    <p>You have reached {{ destination }}.</p>
   </div>
-  }
-
-  <header class="panel-header">
-    <div class="panel-heading">
-      <span class="panel-eyebrow">LDCE CAMPUS</span>
-      <h2>Find your way</h2>
-      <p>Choose a starting point and destination.</p>
-    </div>
-  </header>
-
-  <div class="location-form">
-
-    <div class="location-field">
-      <label for="source">FROM</label>
-
-      <div class="select-wrapper source-select">
-        <span class="location-indicator source-indicator"></span>
-
-        <select
-          id="source"
-          [(ngModel)]="source"
-          (ngModelChange)="onSourceChange()">
-
-          <option value="">Choose starting location</option>
-          <option value="Your Location">Your Location</option>
-
-          @for (location of locations; track location.name) {
-          <option [value]="location.name">
-            {{ location.name }}
-          </option>
-          }
-        </select>
-      </div>
-    </div>
-
-    <div class="location-connector">
-      <span></span>
-
-      <button
-        type="button"
-        class="swap-button"
-        (click)="swapLocations()"
-        [disabled]="!source || !destination"
-        aria-label="Swap starting location and destination"
-        title="Swap locations">
-        ⇅
-      </button>
-
-      <span></span>
-    </div>
-
-    <div class="location-field">
-      <label for="destination">TO</label>
-
-      <div class="select-wrapper destination-select">
-        <span class="location-indicator destination-indicator"></span>
-
-        <select
-          id="destination"
-          [(ngModel)]="destination">
-
-          <option value="">Choose destination</option>
-
-          @for (location of locations; track location.name) {
-          <option [value]="location.name">
-            {{ location.name }}
-          </option>
-          }
-        </select>
-      </div>
-    </div>
-
-  </div>
-
-  <button
-    type="button"
-    class="find-route-button"
-    (click)="findRoute()"
-    [disabled]="loading">
-
-    @if (loading) {
-    <span class="button-spinner"></span>
-    <span>Finding route...</span>
-    } @else {
-    <span>Find route</span>
-    <span class="button-arrow">→</span>
-    }
-
-  </button>
-
-  @if (routeStatus) {
-  <p
-    class="route-status"
-    role="status"
-    [class.status-success]="routeStatus.toLowerCase().includes('successfully') || routeStatus.toLowerCase().includes('started') || routeStatus.toLowerCase().includes('arrived')"
-    [class.status-error]="routeStatus.toLowerCase().includes('unable') || routeStatus.toLowerCase().includes('failed') || routeStatus.toLowerCase().includes('invalid') || routeStatus.toLowerCase().includes('cannot')"
-    [class.status-waiting]="routeStatus.toLowerCase().includes('waiting') || routeStatus.toLowerCase().includes('calculating')">
-    {{ routeStatus }}
-  </p>
-  }
-
-  @if (routeDistance !== null) {
-  <div class="route-distance">
-    <span class="distance-label">ROUTE DISTANCE</span>
-    <strong>{{ routeDistance }} m</strong>
-  </div>
-  }
-
-  @if (source === 'Your Location' && remainingDistance !== null) {
-  <div class="route-progress">
-    <p>Travelled: {{ travelledDistance.toFixed(0) }} metres</p>
-    <p>Remaining: {{ remainingDistance.toFixed(0) }} metres</p>
-  </div>
-  }
-
-  @if (instructionState.current) {
-  <div class="navigation-instruction">
-
-    <div class="instruction-header">
-      <span>UPCOMING TURN</span>
-    </div>
-
-    <div class="instruction-content">
-
-        <span class="turn-icon">
-          @switch (instructionState.current.type) {
-            @case ('left') {
-              ↰
-            }
-            @case ('right') {
-              ↱
-            }
-            @case ('uturn') {
-              ↶
-            }
-          }
-        </span>
-
-      <div class="instruction-details">
-        <h3>{{ instructionState.current.text }}</h3>
-
-        <p>
-          In {{ instructionState.distanceToTurn?.toFixed(0) }} metres
-        </p>
-
-      </div>
-
-    </div>
-
-    @if (instructionState.next) {
-    <div class="next-instruction">
-      <span>Then:</span>
-      {{ instructionState.next.text }}
-    </div>
-    }
-
-  </div>
-  }
-
 </div>
+}
+
+<details class="route-panel-container" open>
+  <summary
+    class="panel-toggle-button"
+    aria-label="Collapse or expand route panel"
+    title="Collapse or expand route panel">
+    <span class="toggle-arrow">&gt;</span>
+  </summary>
+
+  <div class="route-panel"><span class="toggle-arrow">&gt;</span>
+
+    <header class="panel-header">
+      <div class="panel-heading">
+        <span class="panel-eyebrow">LDCE CAMPUS</span>
+        <h2>Find your way</h2>
+        <p>Choose a starting point and destination.</p>
+      </div>
+    </header>
+
+    <div class="location-form">
+      <div class="location-field">
+        <label for="source">FROM</label>
+        <div class="select-wrapper source-select">
+          <span class="location-indicator source-indicator"></span>
+          <select id="source" [(ngModel)]="source" (ngModelChange)="onSourceChange()">
+            <option value="">Choose starting location</option>
+            <option value="Your Location">Your Location</option>
+            @for (location of locations; track location.name) {
+            <option [value]="location.name">{{ location.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="location-connector">
+        <span></span>
+        <button
+          type="button"
+          class="swap-button"
+          (click)="swapLocations()"
+          [disabled]="!source || !destination"
+          aria-label="Swap starting location and destination"
+          title="Swap locations">
+          ⇅
+        </button>
+        <span></span>
+      </div>
+
+      <div class="location-field">
+        <label for="destination">TO</label>
+        <div class="select-wrapper destination-select">
+          <span class="location-indicator destination-indicator"></span>
+          <select id="destination" [(ngModel)]="destination">
+            <option value="">Choose destination</option>
+            @for (location of locations; track location.name) {
+            <option [value]="location.name">{{ location.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="find-route-button"
+      (click)="findRoute()"
+      [disabled]="loading">
+      @if (loading) {
+      <span class="button-spinner"></span>
+      <span>Finding route...</span>
+      } @else {
+      <span>Find route</span>
+      <span class="button-arrow">→</span>
+      }
+    </button>
+
+    @if (routeStatus) {
+    <p
+      class="route-status"
+      role="status"
+      [class.status-success]="routeStatus.toLowerCase().includes('successfully') || routeStatus.toLowerCase().includes('started') || routeStatus.toLowerCase().includes('arrived')"
+      [class.status-error]="routeStatus.toLowerCase().includes('unable') || routeStatus.toLowerCase().includes('failed') || routeStatus.toLowerCase().includes('invalid') || routeStatus.toLowerCase().includes('cannot')"
+      [class.status-waiting]="routeStatus.toLowerCase().includes('waiting') || routeStatus.toLowerCase().includes('calculating')">
+      {{ routeStatus }}
+    </p>
+    }
+
+    @if (routeDistance !== null) {
+    <div class="route-distance">
+      <span class="distance-label">ROUTE DISTANCE</span>
+      <strong>{{ routeDistance }} m</strong>
+    </div>
+    }
+
+    @if (source === 'Your Location' && remainingDistance !== null) {
+    <div class="route-progress">
+      <p>Travelled: {{ travelledDistance.toFixed(0) }} metres</p>
+      <p>Remaining: {{ remainingDistance.toFixed(0) }} metres</p>
+    </div>
+    }
+
+    @if (instructionState.current) {
+    <div class="navigation-instruction">
+      <div class="instruction-header">
+        <span>UPCOMING TURN</span>
+      </div>
+
+      <div class="instruction-content">
+          <span class="turn-icon">
+            @switch (instructionState.current.type) {
+              @case ('left') { ↰ }
+              @case ('right') { ↱ }
+              @case ('uturn') { ↶ }
+            }
+          </span>
+
+        <div class="instruction-details">
+          <h3>{{ instructionState.current.text }}</h3>
+          <p>In {{ instructionState.distanceToTurn?.toFixed(0) }} metres</p>
+        </div>
+      </div>
+
+      @if (instructionState.next) {
+      <div class="next-instruction">
+        <span>Then:</span>
+        {{ instructionState.next.text }}
+      </div>
+      }
+    </div>
+    }
+  </div>
+</details>
 
 <div id="campus-map"></div>
 
@@ -177,8 +148,6 @@
   class="map-theme-toggle"
   aria-label="Switch to dark map theme"
   title="Switch map theme">
-
   <span class="theme-icon">☾</span>
   <span class="theme-label">Dark mode</span>
-
 </button>

@@ -1,10 +1,10 @@
 .route-panel {
-  position: absolute;
-  z-index: 100;
-  top: 20px;
-  left: 20px;
+   position: relative;
+   z-index: 100;
+   top: auto;
+   left: auto;
 
-  width: 340px;
+   width: 100%;
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
 
@@ -393,6 +393,8 @@
 }
 }
 
+
+
 @keyframes route-loading-spin {
   to {
     transform: rotate(360deg);
@@ -401,15 +403,6 @@
 
 @media (max-width: 768px) {
   .route-panel {
-    top: 12px;
-    left: 12px;
-    right: 12px;
-
-    width: auto;
-    max-width: 420px;
-    max-height: 48dvh;
-
-    margin: 0 auto;
     padding: 17px;
 
     .panel-header {
@@ -502,5 +495,122 @@
   .find-route-button,
   .select-wrapper select {
     transition: none;
+  }
+}
+
+/* Collapsible route panel container */
+.route-panel-container {
+  position: absolute;
+  z-index: 100;
+  top: 20px;
+  left: 20px;
+
+  width: 340px;
+  max-width: calc(100vw - 60px);
+
+  border: none;
+  background: transparent;
+
+  /* Smoothly slide the panel out and back in. */
+  transition: left 0.35s ease;
+}
+
+/* Hide the browser's default details marker. */
+.route-panel-container > summary {
+  list-style: none;
+}
+
+.route-panel-container > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Toggle button: sits just outside the panel's right edge. */
+.panel-toggle-button {
+  position: absolute;
+  z-index: 200;
+
+  top: 50%;
+  right: -54px;
+  transform: translateY(-50%);
+
+  width: 40px;
+  height: 52px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  cursor: pointer;
+
+  border: none;
+  border-radius: 9px;
+
+  background: #ffffff;
+  color: #334155;
+
+  box-shadow: 2px 2px 9px rgba(0, 0, 0, 0.18);
+
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.panel-toggle-button:hover {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.toggle-arrow {
+  font-size: 28px;
+  line-height: 1;
+  transition: transform 0.35s ease;
+}
+
+/* Keep the route panel inside its sliding container. */
+.route-panel-container > .route-panel {
+  position: relative;
+  width: 100%;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+/* Collapsed state: move the panel off-screen but keep its button visible. */
+.route-panel-container:not([open]) {
+  left: -340px;
+}
+
+.route-panel-container:not([open]) > summary {
+  position: fixed;
+  top: 50%;
+  left: 16px;
+  right: auto;
+  transform: translateY(-50%);
+}
+
+.route-panel-container:not([open]) .toggle-arrow {
+  transform: rotate(180deg);
+}
+
+/* Responsive positioning. */
+@media (max-width: 768px) {
+  .route-panel-container {
+    top: 12px;
+    left: 12px;
+    width: min(340px, calc(100vw - 60px));
+  }
+
+  .route-panel-container:not([open]) {
+    left: calc(-1 * min(340px, calc(100vw - 60px)));
+  }
+}
+
+@media (max-width: 380px) {
+  .route-panel-container {
+    top: 8px;
+    width: calc(100vw - 48px);
+  }
+
+  .route-panel-container:not([open]) {
+    left: calc(-1 * (100vw - 48px));
   }
 }

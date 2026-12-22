@@ -6,6 +6,61 @@
   overflow: hidden;
 }
 
+.toggle-arrow {
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.route-panel {
+  transition:
+    transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease;
+  will-change: transform;
+}
+
+.route-panel.panel-collapsed {
+  transform: translateX(calc(-100% - 25px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.panel-toggle-button {
+  position: absolute;
+  z-index: 101;
+  top: 50%;
+  left: 360px;
+  transform: translateY(-50%);
+
+  width: 32px;
+  height: 52px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid #e2e8f0;
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+
+  background: #ffffff;
+  color: #334155;
+
+  font-size: 25px;
+  cursor: pointer;
+
+  transition:
+    left 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 150ms ease;
+}
+
+.panel-toggle-button:hover {
+  background: #eff6ff;
+}
+
+.panel-toggle-button.is-collapsed {
+  left: 0;
+}
+
 :host ::ng-deep .entrance-marker {
   display: flex;
   align-items: center;
