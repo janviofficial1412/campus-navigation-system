@@ -429,7 +429,7 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
             ]);
           }
 
-          this.routeStatus = `Navigation started from ${nearest.id}.`;
+          this.routeStatus = 'Navigation started. Follow the directions.';
 
           this.cdr.detectChanges();
         },

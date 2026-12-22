@@ -162,5 +162,25 @@ describe('ReroutingService', () => {
 
   });
 
+  it('should not trigger rerouting when GPS inaccuracy explains the distance from route', () => {
+
+    const inaccuratePosition: GPSPosition = {
+      latitude: 23.034320,
+      longitude: 72.546833,
+      accuracy: 40
+    };
+
+    navigationService.calculateRouteProgress.mockReturnValue({
+      distanceFromRoute: 50
+    });
+
+    for (let i = 0; i < 3; i++) {
+      service.checkAndReroute(inaccuratePosition, 'Library', coordinates);
+    }
+
+    expect(routeApi.getReroute).not.toHaveBeenCalled();
+
+  });
+
 });
 

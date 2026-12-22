@@ -34,6 +34,15 @@
     transform: translateY(-1px);
   }
 
+  &:focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 3px;
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+
   .theme-icon {
     font-size: 17px;
     line-height: 1;
@@ -54,5 +63,20 @@
   .map-theme-toggle {
     right: 12px;
     bottom: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-theme-toggle {
+    transition: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .map-theme-toggle {
+    top: auto;
+    right: 16px;
+    bottom: 82px;
+    padding: 10px 13px;
   }
 }

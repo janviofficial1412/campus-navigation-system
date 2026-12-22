@@ -1,7 +1,14 @@
+@use './app/features/map/campus-map/styles/route-panel';
+@use './app/features/map/campus-map/styles/map-ui';
+
 html,
 body {
   margin: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+.entrance-marker {
+  display: none !important;
 }

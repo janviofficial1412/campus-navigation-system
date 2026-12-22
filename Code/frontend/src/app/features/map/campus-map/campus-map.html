@@ -99,7 +99,12 @@
   </button>
 
   @if (routeStatus) {
-  <p class="route-status" role="status">
+  <p
+    class="route-status"
+    role="status"
+    [class.status-success]="routeStatus.toLowerCase().includes('successfully') || routeStatus.toLowerCase().includes('started') || routeStatus.toLowerCase().includes('arrived')"
+    [class.status-error]="routeStatus.toLowerCase().includes('unable') || routeStatus.toLowerCase().includes('failed') || routeStatus.toLowerCase().includes('invalid') || routeStatus.toLowerCase().includes('cannot')"
+    [class.status-waiting]="routeStatus.toLowerCase().includes('waiting') || routeStatus.toLowerCase().includes('calculating')">
     {{ routeStatus }}
   </p>
   }
@@ -148,9 +153,6 @@
           In {{ instructionState.distanceToTurn?.toFixed(0) }} metres
         </p>
 
-        <small>
-          At {{ instructionState.current.junctionId }}
-        </small>
       </div>
 
     </div>
