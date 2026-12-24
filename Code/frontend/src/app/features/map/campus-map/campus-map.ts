@@ -173,7 +173,6 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     this.cdr.detectChanges();
 
     const success = this.mapRenderer.renderRoute(response);
-
     if (!success) {
       this.routeStatus = 'Unable to display route.';
       this.routeDistance = null;
@@ -189,6 +188,8 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
     this.instructionState =
       this.turnByTurnService.getInstructionState(0);
+
+    this.cdr.detectChanges();
   }
 
   clearRoute(): void {
