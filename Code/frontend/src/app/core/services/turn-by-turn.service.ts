@@ -4,6 +4,7 @@ import { CAMPUS_NODES } from '../data/campus-nodes.data';
 export interface TurnInstruction {
   type: 'left' | 'right' | 'uturn';
   junctionId: string;
+  coordinateIndex: number;
   distanceFromStart: number;
   text: string;
 }
@@ -24,6 +25,7 @@ export class TurnByTurnService {
   private readonly MIN_POINT_DISTANCE = 8;
   private readonly STRAIGHT_ANGLE_THRESHOLD = 15;
   private readonly UTURN_ANGLE_THRESHOLD = 150;
+  private readonly MIN_TURN_SEPARATION = 12;
 
   generateInstructions(
     routePath: string[],
@@ -32,7 +34,7 @@ export class TurnByTurnService {
 
     this.instructions = [];
 
-    if (routePath.length < 3 || coordinates.length < 3) {
+    if (coordinates.length < 3) {
       return [];
     }
 
@@ -41,63 +43,42 @@ export class TurnByTurnService {
     for (let i = 1; i < coordinates.length; i++) {
       cumulativeDistances.push(
         cumulativeDistances[i - 1] +
-        this.calculateDistance(
-          coordinates[i - 1],
-          coordinates[i]
-        )
+        this.calculateDistance(coordinates[i - 1], coordinates[i])
       );
     }
 
-    for (let i = 1; i < routePath.length - 1; i++) {
+    const detectedTurns: TurnInstruction[] = [];
 
-      const junctionId = routePath[i];
-      const junction = CAMPUS_NODES[junctionId];
+    for (let i = 1; i < coordinates.length - 1; i++) {
 
-      if (!junction || junction.type !== 'junction') {
-        continue;
-      }
-
-      const junctionIndex = coordinates.findIndex(
-        coordinate =>
-          Math.abs(
-            coordinate[0] - junction.coordinates.longitude
-          ) < 0.0000001 &&
-          Math.abs(
-            coordinate[1] - junction.coordinates.latitude
-          ) < 0.0000001
-      );
-
-      if (
-        junctionIndex <= 0 ||
-        junctionIndex >= coordinates.length - 1
-      ) {
-        continue;
-      }
-
-      const incomingIndex = this.findSignificantPoint(
+      const incomingPoint = this.findPointAtDistance(
         coordinates,
-        junctionIndex,
-        -1
+        cumulativeDistances,
+        i,
+        -1,
+        this.MIN_POINT_DISTANCE
       );
 
-      const outgoingIndex = this.findSignificantPoint(
+      const outgoingPoint = this.findPointAtDistance(
         coordinates,
-        junctionIndex,
-        1
+        cumulativeDistances,
+        i,
+        1,
+        this.MIN_POINT_DISTANCE
       );
 
-      if (incomingIndex === -1 || outgoingIndex === -1) {
+      if (!incomingPoint || !outgoingPoint) {
         continue;
       }
 
       const incomingBearing = this.calculateBearing(
-        coordinates[incomingIndex],
-        coordinates[junctionIndex]
+        incomingPoint,
+        coordinates[i]
       );
 
       const outgoingBearing = this.calculateBearing(
-        coordinates[junctionIndex],
-        coordinates[outgoingIndex]
+        coordinates[i],
+        outgoingPoint
       );
 
       const angle = this.normalizeAngle(
@@ -124,12 +105,58 @@ export class TurnByTurnService {
         text = 'Turn left';
       }
 
-      this.instructions.push({
+      const graphNode = routePath.find(id => {
+        const node = CAMPUS_NODES[id];
+
+        return node &&
+          node.type === 'junction' &&
+          Math.abs(node.coordinates.longitude - coordinates[i][0]) < 0.0000001 &&
+          Math.abs(node.coordinates.latitude - coordinates[i][1]) < 0.0000001;
+      });
+
+      detectedTurns.push({
         type,
-        junctionId,
-        distanceFromStart: cumulativeDistances[junctionIndex],
+        junctionId: graphNode ?? `bend-${i}`,
+        coordinateIndex: i,
+        distanceFromStart: cumulativeDistances[i],
         text
       });
+    }
+
+    // Remove duplicate detections around the same physical bend.
+    for (const turn of detectedTurns) {
+
+      const previous = this.instructions[
+      this.instructions.length - 1
+        ];
+
+      if (
+        previous &&
+        turn.distanceFromStart - previous.distanceFromStart <
+        this.MIN_TURN_SEPARATION
+      ) {
+
+        const previousIndex = previous.coordinateIndex;
+        const currentIndex = turn.coordinateIndex;
+
+        const previousAngle = this.getTurnAngle(
+          coordinates,
+          previousIndex
+        );
+
+        const currentAngle = this.getTurnAngle(
+          coordinates,
+          currentIndex
+        );
+
+        if (Math.abs(currentAngle) > Math.abs(previousAngle)) {
+          this.instructions[this.instructions.length - 1] = turn;
+        }
+
+        continue;
+      }
+
+      this.instructions.push(turn);
     }
 
     return [...this.instructions];
@@ -168,29 +195,112 @@ export class TurnByTurnService {
     this.instructions = [];
   }
 
-  private findSignificantPoint(
+  private findPointAtDistance(
     coordinates: [number, number][],
-    junctionIndex: number,
-    direction: -1 | 1
-  ): number {
+    cumulativeDistances: number[],
+    startIndex: number,
+    direction: -1 | 1,
+    targetDistance: number
+  ): [number, number] | null {
 
-    let index = junctionIndex + direction;
+    const target = cumulativeDistances[startIndex] +
+      direction * targetDistance;
 
-    while (index >= 0 && index < coordinates.length) {
-
-      const distance = this.calculateDistance(
-        coordinates[junctionIndex],
-        coordinates[index]
-      );
-
-      if (distance >= this.MIN_POINT_DISTANCE) {
-        return index;
-      }
-
-      index += direction;
+    if (
+      target < cumulativeDistances[0] ||
+      target > cumulativeDistances[cumulativeDistances.length - 1]
+    ) {
+      return null;
     }
 
-    return -1;
+    if (direction === -1) {
+
+      for (let i = startIndex - 1; i >= 0; i--) {
+
+        if (cumulativeDistances[i] <= target) {
+
+          const segmentLength =
+            cumulativeDistances[i + 1] - cumulativeDistances[i];
+
+          const fraction = segmentLength === 0
+            ? 0
+            : (target - cumulativeDistances[i]) / segmentLength;
+
+          return this.interpolatePoint(
+            coordinates[i],
+            coordinates[i + 1],
+            fraction
+          );
+        }
+      }
+
+    } else {
+
+      for (let i = startIndex; i < coordinates.length - 1; i++) {
+
+        if (cumulativeDistances[i + 1] >= target) {
+
+          const segmentLength =
+            cumulativeDistances[i + 1] - cumulativeDistances[i];
+
+          const fraction = segmentLength === 0
+            ? 0
+            : (target - cumulativeDistances[i]) / segmentLength;
+
+          return this.interpolatePoint(
+            coordinates[i],
+            coordinates[i + 1],
+            fraction
+          );
+        }
+      }
+    }
+
+    return null;
+  }
+
+  private getTurnAngle(
+    coordinates: [number, number][],
+    index: number
+  ): number {
+
+    const cumulativeDistances = [0];
+
+    for (let i = 1; i < coordinates.length; i++) {
+      cumulativeDistances.push(
+        cumulativeDistances[i - 1] +
+        this.calculateDistance(coordinates[i - 1], coordinates[i])
+      );
+    }
+
+    const before = this.findPointAtDistance(
+      coordinates, cumulativeDistances, index, -1,
+      this.MIN_POINT_DISTANCE
+    );
+
+    const after = this.findPointAtDistance(
+      coordinates, cumulativeDistances, index, 1,
+      this.MIN_POINT_DISTANCE
+    );
+
+    if (!before || !after) return 0;
+
+    return this.normalizeAngle(
+      this.calculateBearing(coordinates[index], after) -
+      this.calculateBearing(before, coordinates[index])
+    );
+  }
+
+  private interpolatePoint(
+    start: [number, number],
+    end: [number, number],
+    fraction: number
+  ): [number, number] {
+
+    return [
+      start[0] + (end[0] - start[0]) * fraction,
+      start[1] + (end[1] - start[1]) * fraction
+    ];
   }
 
   private calculateBearing(
@@ -198,25 +308,17 @@ export class TurnByTurnService {
     end: [number, number]
   ): number {
 
-    const [lon1, lat1] = start.map(
-      value => value * Math.PI / 180
-    );
+    const lat1 = start[1] * Math.PI / 180;
+    const lat2 = end[1] * Math.PI / 180;
+    const deltaLng = (end[0] - start[0]) * Math.PI / 180;
 
-    const [lon2, lat2] = end.map(
-      value => value * Math.PI / 180
-    );
-
-    const y =
-      Math.sin(lon2 - lon1) * Math.cos(lat2);
+    const y = Math.sin(deltaLng) * Math.cos(lat2);
 
     const x =
       Math.cos(lat1) * Math.sin(lat2) -
-      Math.sin(lat1) * Math.cos(lat2) *
-      Math.cos(lon2 - lon1);
+      Math.sin(lat1) * Math.cos(lat2) * Math.cos(deltaLng);
 
-    return (
-      Math.atan2(y, x) * 180 / Math.PI + 360
-    ) % 360;
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
   }
 
   private normalizeAngle(angle: number): number {
@@ -234,9 +336,7 @@ export class TurnByTurnService {
     const lat2 = point2[1] * Math.PI / 180;
 
     const deltaLat = lat2 - lat1;
-
-    const deltaLon =
-      (point2[0] - point1[0]) * Math.PI / 180;
+    const deltaLon = (point2[0] - point1[0]) * Math.PI / 180;
 
     const a =
       Math.sin(deltaLat / 2) ** 2 +

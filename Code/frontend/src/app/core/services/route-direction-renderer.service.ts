@@ -1,7 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Map } from 'maplibre-gl';
 
-import { CAMPUS_NODES } from '../data/campus-nodes.data';
 import { TurnByTurnService } from './turn-by-turn.service';
 
 interface LineFeature {
@@ -51,7 +50,7 @@ export class RouteDirectionRendererService {
 
     this.removeArrows(map);
 
-    if (coordinates.length < 3 || routePath.length < 3) return;
+    if (coordinates.length < 3) return;
 
     const instructions =
       this.turnByTurnService.generateInstructions(routePath, coordinates);
@@ -61,26 +60,9 @@ export class RouteDirectionRendererService {
 
     for (const instruction of instructions) {
 
-      const junction = CAMPUS_NODES[instruction.junctionId];
-
-      if (!junction) continue;
-
-      const junctionIndex = coordinates.findIndex(
-        coordinate =>
-          Math.abs(coordinate[0] - junction.coordinates.longitude) < 1e-7 &&
-          Math.abs(coordinate[1] - junction.coordinates.latitude) < 1e-7
-      );
-
-      if (
-        junctionIndex < 1 ||
-        junctionIndex >= coordinates.length - 1
-      ) {
-        continue;
-      }
-
       const turnGeometry = this.createTurnGeometry(
         coordinates,
-        junctionIndex
+        instruction.coordinateIndex
       );
 
       if (turnGeometry.length < 3) continue;
