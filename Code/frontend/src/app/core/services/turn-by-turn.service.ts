@@ -22,7 +22,7 @@ export class TurnByTurnService {
   private instructions: TurnInstruction[] = [];
 
   private readonly MIN_POINT_DISTANCE = 8;
-  private readonly STRAIGHT_ANGLE_THRESHOLD = 25;
+  private readonly STRAIGHT_ANGLE_THRESHOLD = 15;
   private readonly UTURN_ANGLE_THRESHOLD = 150;
 
   generateInstructions(

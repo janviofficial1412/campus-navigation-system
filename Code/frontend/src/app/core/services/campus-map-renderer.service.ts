@@ -14,6 +14,7 @@ import {
 import { CAMPUS_NODES } from '../data/campus-nodes.data';
 import { CAMPUS_LOCATIONS } from '../data/campus-locations.data';
 import { CAMPUS_PATH_WAYPOINTS } from '../data/campus-path-waypoints.data';
+import { RouteDirectionRendererService } from './route-direction-renderer.service';
 
 import { RouteResponse } from '../models/route-response.model';
 import { RouteProgress } from './navigation.service';
@@ -158,6 +159,10 @@ export class CampusMapRendererService {
       open: '#76a882'
     }
   };
+
+  constructor(
+    private routeDirectionRenderer: RouteDirectionRendererService
+  ) {}
 
   initialize(container: string): Map {
 
@@ -803,6 +808,12 @@ export class CampusMapRendererService {
       colors.routeCasing
     );
 
+    this.routeDirectionRenderer.addArrows(
+      this.map,
+      coordinates,
+      response.path
+    );
+
     const bounds = coordinates.reduce(
       (result, coordinate) => result.extend(coordinate),
       new LngLatBounds(coordinates[0], coordinates[0])
@@ -935,6 +946,8 @@ export class CampusMapRendererService {
     this.activeRouteCoordinates = [];
 
     if (!this.map || !this.map.isStyleLoaded()) return;
+
+    this.routeDirectionRenderer.removeArrows(this.map);
 
     const layers = [
       this.travelledLayerId,
