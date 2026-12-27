@@ -24,6 +24,30 @@ public class CampusServer {
                 new InetSocketAddress("0.0.0.0", port), 0
         );
 
+        // Health check endpoint
+        server.createContext("/health", exchange -> {
+
+            if (!exchange.getRequestMethod().equals("GET")) {
+                exchange.getResponseHeaders().set("Allow", "GET");
+                exchange.sendResponseHeaders(405, -1);
+                exchange.close();
+                return;
+            }
+
+            String response = "{\"status\":\"UP\"}";
+            byte[] bytes = response.getBytes(StandardCharsets.UTF_8);
+
+            exchange.getResponseHeaders().set(
+                    "Content-Type", "application/json; charset=UTF-8"
+            );
+
+            exchange.sendResponseHeaders(200, bytes.length);
+
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(bytes);
+            }
+        });
+
         // Route endpoint
         server.createContext("/route", exchange -> {
 
@@ -259,6 +283,8 @@ public class CampusServer {
         server.setExecutor(Executors.newFixedThreadPool(10));
         server.start();
     }
+
+
 
     // Convert route path into JSON array
     static String toJsonArray(List<String> path) {
