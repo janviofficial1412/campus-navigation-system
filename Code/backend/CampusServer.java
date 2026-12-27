@@ -27,7 +27,8 @@ public class CampusServer {
         // Health check endpoint
         server.createContext("/health", exchange -> {
 
-            if (!exchange.getRequestMethod().equals("GET")) {
+            if (!exchange.getRequestMethod().equals("GET")
+                    && !exchange.getRequestMethod().equals("HEAD")) {
                 exchange.getResponseHeaders().set("Allow", "GET");
                 exchange.sendResponseHeaders(405, -1);
                 exchange.close();
@@ -40,6 +41,12 @@ public class CampusServer {
             exchange.getResponseHeaders().set(
                     "Content-Type", "application/json; charset=UTF-8"
             );
+
+            if (exchange.getRequestMethod().equals("HEAD")) {
+                exchange.sendResponseHeaders(200, -1);
+                exchange.close();
+                return;
+            }
 
             exchange.sendResponseHeaders(200, bytes.length);
 
