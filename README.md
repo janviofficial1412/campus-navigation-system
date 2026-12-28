@@ -4,9 +4,7 @@ A web-based campus navigation application developed for **L.D. College of Engine
 
 ## Live Application
 
-**Frontend:** https://campus-navigation-frontend.onrender.com/
-
-**Backend API:** https://campus-navigation-system-xm1q.onrender.com/
+**Live:** https://campus-navigation-frontend.onrender.com/
 
 ---
 
