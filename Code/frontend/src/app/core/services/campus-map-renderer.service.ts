@@ -1,6 +1,3 @@
-import { CoordinatePickerService } from './coordinate-picker.service';
-import { Subscription } from 'rxjs';
-
 import { Injectable } from '@angular/core';
 
 import {
@@ -79,9 +76,6 @@ export class CampusMapRendererService {
   private themeToggleHandler?: () => void;
   private activePopup?: Popup;
   private lastFollowUpdateAt?: number;
-  private coordinatePickerButton?: HTMLButtonElement;
-  private coordinatePickerPanel?: HTMLDivElement;
-  private coordinatePickerSubscription?: Subscription;
 
   private readonly campusLocationsSourceId = 'campus-locations';
   private readonly campusLocationsDotLayerId = 'campus-locations-dots';
@@ -168,7 +162,6 @@ export class CampusMapRendererService {
 
   constructor(
     private routeDirectionRenderer: RouteDirectionRendererService,
-    private coordinatePicker: CoordinatePickerService
   ) {}
 
   initialize(container: string): Map {
@@ -213,7 +206,6 @@ export class CampusMapRendererService {
 
     this.setupThemeToggle();
     this.setupRecenterButton();
-    this.setupCoordinatePicker();
 
     this.map.on('load', () => {
       this.applyMapTheme();
@@ -1077,17 +1069,6 @@ export class CampusMapRendererService {
       this.themeToggleHandler = undefined;
     }
 
-    this.coordinatePicker.deactivate();
-
-    this.coordinatePickerSubscription?.unsubscribe();
-    this.coordinatePickerSubscription = undefined;
-
-    this.coordinatePickerButton?.remove();
-    this.coordinatePickerPanel?.remove();
-
-    this.coordinatePickerButton = undefined;
-    this.coordinatePickerPanel = undefined;
-
     this.recenterButton?.remove();
     this.recenterButton = undefined;
 
@@ -1258,123 +1239,4 @@ export class CampusMapRendererService {
     return this.createSvgElement(28, 36, '0 0 28 36', [pin, centerDot]);
   }
 
-  private setupCoordinatePicker(): void {
-    if (!this.map) return;
-
-    this.coordinatePickerButton?.remove();
-    this.coordinatePickerPanel?.remove();
-
-    const container = this.map.getContainer();
-
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.textContent = 'Pick Coordinates';
-
-    Object.assign(button.style, {
-      position: 'absolute',
-      top: '12px',
-      left: '12px',
-      zIndex: '10',
-      padding: '10px 14px',
-      border: 'none',
-      borderRadius: '8px',
-      background: '#f97316',
-      color: '#ffffff',
-      fontWeight: '600',
-      cursor: 'pointer',
-      boxShadow: '0 2px 8px rgba(0,0,0,0.2)'
-    });
-
-    const panel = document.createElement('div');
-
-    Object.assign(panel.style, {
-      display: 'none',
-      position: 'absolute',
-      top: '58px',
-      left: '12px',
-      zIndex: '10',
-      width: '260px',
-      padding: '14px',
-      borderRadius: '10px',
-      background: '#ffffff',
-      color: '#1f2937',
-      boxShadow: '0 3px 14px rgba(0,0,0,0.2)',
-      fontSize: '13px'
-    });
-
-    const heading = document.createElement('strong');
-    heading.textContent = 'Coordinate Picker';
-
-    const instruction = document.createElement('p');
-    instruction.textContent = 'Click anywhere on the map to capture coordinates.';
-
-    const coordinates = document.createElement('p');
-    coordinates.textContent = 'No coordinates selected yet.';
-    coordinates.style.fontWeight = '600';
-    coordinates.style.wordBreak = 'break-word';
-
-    const copyButton = document.createElement('button');
-    copyButton.textContent = 'Copy Coordinates';
-
-    const closeButton = document.createElement('button');
-    closeButton.textContent = 'Exit Picker';
-
-    [copyButton, closeButton].forEach(item => {
-      Object.assign(item.style, {
-        padding: '8px 10px',
-        marginRight: '6px',
-        marginTop: '8px',
-        border: 'none',
-        borderRadius: '6px',
-        cursor: 'pointer'
-      });
-    });
-
-    copyButton.style.background = '#e5e7eb';
-    closeButton.style.background = '#fee2e2';
-
-    panel.append(heading, instruction, coordinates, copyButton, closeButton);
-    container.append(button, panel);
-
-    button.addEventListener('click', () => {
-      if (!this.map) return;
-
-      this.coordinatePicker.activate(this.map);
-
-      panel.style.display = 'block';
-      button.style.display = 'none';
-    });
-
-    closeButton.addEventListener('click', () => {
-      this.coordinatePicker.deactivate();
-
-      panel.style.display = 'none';
-      button.style.display = 'block';
-    });
-
-    copyButton.addEventListener('click', async () => {
-      const copied = await this.coordinatePicker.copyCoordinates();
-
-      copyButton.textContent = copied ? 'Copied!' : 'Nothing to copy';
-
-      setTimeout(() => {
-        copyButton.textContent = 'Copy Coordinates';
-      }, 1500);
-    });
-
-    this.coordinatePickerSubscription =
-      this.coordinatePicker.selectedCoordinate$.subscribe(coordinate => {
-        if (!coordinate) {
-          coordinates.textContent = 'No coordinates selected yet.';
-          return;
-        }
-
-        coordinates.textContent =
-          `Latitude: ${coordinate.latitude}\n` +
-          `Longitude: ${coordinate.longitude}`;
-      });
-
-    this.coordinatePickerButton = button;
-    this.coordinatePickerPanel = panel;
-  }
 }

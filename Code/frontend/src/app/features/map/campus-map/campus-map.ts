@@ -116,10 +116,29 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
         return;
       }
 
-      this.calculateInitialGPSRoute(
-        this.latestGpsPosition,
-        this.destination
+      const position = this.latestGpsPosition;
+
+      const nearest = this.navigationService.findNearestJunction(
+        position.latitude,
+        position.longitude
       );
+
+      if (
+        nearest &&
+        nearest.distance - position.accuracy > 150
+      ) {
+        this.routeStatus = 'You appear to be outside the mapped campus area.';
+        this.cdr.detectChanges();
+        return;
+      }
+
+      if (position.accuracy > 50) {
+        this.routeStatus = 'Waiting for better GPS accuracy...';
+        this.cdr.detectChanges();
+        return;
+      }
+
+      this.calculateInitialGPSRoute(position, this.destination);
 
       return;
     }
@@ -248,12 +267,23 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       .subscribe({
 
         next: (position: GPSPosition) => {
-
           this.updateUserMarker(position);
 
-          // Keep the latest usable fix for destination changes.
-          if (position.accuracy <= 50) {
-            this.latestGpsPosition = position;
+          // Keep the latest position, even when GPS accuracy is poor.
+          this.latestGpsPosition = position;
+
+          const nearest = this.navigationService.findNearestJunction(
+            position.latitude,
+            position.longitude
+          );
+
+          // Confirm the user is outside, accounting for GPS uncertainty.
+          if (nearest && nearest.distance - position.accuracy > 150) {
+            this.routeStatus = 'You appear to be outside the mapped campus area.';
+            this.gpsRouteInitialized = false;
+            this.isNavigationActive = false;
+            this.cdr.detectChanges();
+            return;
           }
 
           if (position.accuracy > 50) {
@@ -377,6 +407,7 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
 
     if (nearest.distance > 150) {
       this.routeStatus = 'You appear to be outside the mapped campus area.';
+      this.cdr.detectChanges();
       return;
     }
 

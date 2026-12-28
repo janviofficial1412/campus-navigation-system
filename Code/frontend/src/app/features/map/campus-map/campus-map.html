@@ -97,7 +97,7 @@
       class="route-status"
       role="status"
       [class.status-success]="routeStatus.toLowerCase().includes('successfully') || routeStatus.toLowerCase().includes('started') || routeStatus.toLowerCase().includes('arrived')"
-      [class.status-error]="routeStatus.toLowerCase().includes('unable') || routeStatus.toLowerCase().includes('failed') || routeStatus.toLowerCase().includes('invalid') || routeStatus.toLowerCase().includes('cannot')"
+      [class.status-error]="routeStatus.toLowerCase().includes('unable') || routeStatus.toLowerCase().includes('failed') || routeStatus.toLowerCase().includes('invalid') || routeStatus.toLowerCase().includes('cannot') || routeStatus.toLowerCase().includes('outside')"
       [class.status-waiting]="routeStatus.toLowerCase().includes('waiting') || routeStatus.toLowerCase().includes('calculating')">
       {{ routeStatus }}
     </p>
