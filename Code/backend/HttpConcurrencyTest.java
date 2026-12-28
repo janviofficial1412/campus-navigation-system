@@ -14,11 +14,11 @@ public class HttpConcurrencyTest {
         ExecutorService executor = Executors.newFixedThreadPool(10);
 
         String[] urls = {
-                "http://localhost:8080/route?source=Library&destination=Main%20Building%20%28Block%200%29",
+                "http://localhost:8081/route?source=Library&destination=Main%20Building%20%28Block%200%29",
 
-                "http://localhost:8080/route?source=Library&destination=Canteen",
+                "http://localhost:8081/route?source=Library&destination=Canteen",
 
-                "http://localhost:8080/route?source=Girls%20Hostel&destination=Library"
+                "http://localhost:8081/route?source=Girls%20Hostel&destination=Library"
         };
 
         int totalRequests = 30;

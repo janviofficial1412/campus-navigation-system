@@ -12,8 +12,17 @@ export const CAMPUS_NODES: Record<string, CampusNode> = {
   J8:  { id: 'J8', type: 'junction', coordinates: { latitude: 23.034137, longitude: 72.545143 } },
   J9:  { id: 'J9', type: 'junction', coordinates: { latitude: 23.035460, longitude: 72.547283 } },
   J10: { id: 'J10', type: 'junction', coordinates: { latitude: 23.035411, longitude: 72.546119 } },
-  J11: { id: 'J11', type: 'junction', coordinates: { latitude: 23.034803, longitude: 72.546205 } },
-  J12: { id: 'J12', type: 'junction', coordinates: { latitude: 23.034937, longitude: 72.547342 } },
+  J12: {
+    id: 'J12',
+    type: 'junction',
+    coordinates: { latitude: 23.0349612, longitude: 72.547343}
+  },
+
+  J11: {
+    id: 'J11',
+    type: 'junction',
+    coordinates: { latitude: 23.0348201, longitude: 72.5461862}
+  },
   J13: { id: 'J13', type: 'junction', coordinates: { latitude: 23.034063, longitude: 72.547369 } },
   J14: { id: 'J14', type: 'junction', coordinates: { latitude: 23.033925, longitude: 72.546302 } },
   J15: { id: 'J15', type: 'junction', coordinates: { latitude: 23.034320, longitude: 72.546833 } },
@@ -57,6 +66,14 @@ export const CAMPUS_NODES: Record<string, CampusNode> = {
     coordinates: {
       latitude: 23.033716,
       longitude: 72.548512
+    }
+  },
+  E33: {
+    id: 'E33',
+    type: 'entrance',
+    coordinates: {
+      latitude: 23.034732,
+      longitude: 72.546819
     }
   },
 };

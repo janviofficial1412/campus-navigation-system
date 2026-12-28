@@ -214,8 +214,14 @@ public class CampusGraph {
         addEdge("J17", "E32", 76);
         addEdge("J2", "E32", 121);
 
+        // Direct entrance-to-entrance connections
+        addEdge("E26", "E29", 34); // Canteen → Hostel B
+        addEdge("E24", "E33", 10); // Civil Lawn → Main Building
+        addEdge("E33", "J12", 61); // Main Building → Junction 12
+        addEdge("E33", "J11", 55); // Main Building → Junction 11
+
         // Building and location mappings
-        addLocation("Main Building (Block 0)", "E1", "E2", "E3");
+        addLocation("Main Building (Block 0)", "E1", "E2", "E3", "E33");
         addLocation("Library", "E4");
         addLocation("Admission Cell", "E5");
         addLocation("Block 2 – EC/Computer", "E6", "E7", "E8");

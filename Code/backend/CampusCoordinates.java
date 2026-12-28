@@ -56,7 +56,8 @@ public class CampusCoordinates {
             Map.entry("E29", new double[]{23.032075, 72.546874}),
             Map.entry("E30", new double[]{23.031996, 72.546072}),
             Map.entry("E31", new double[]{23.032674, 72.547211}),
-            Map.entry("E32", new double[]{23.033716, 72.548512})
+            Map.entry("E32", new double[]{23.033716, 72.548512}),
+            Map.entry("E33", new double[]{23.034732, 72.546819})
     );
 
     public static double[] get(String vertex) {

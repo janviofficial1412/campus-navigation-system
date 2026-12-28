@@ -1,7 +1,7 @@
 import { CampusLocation } from '../models/campus-location.model';
 
 export const CAMPUS_LOCATIONS: CampusLocation[] = [
-  { name: 'Main Building (Block 0)', connectedNodes: ['E1', 'E2', 'E3']},
+  { name: 'Main Building (Block 0)', connectedNodes: ['E1', 'E2', 'E3', 'E33'] },
   { name: 'Library', connectedNodes: ['E4'] },
   { name: 'Admission Cell', connectedNodes: ['E5'] },
   { name: 'Block 2 – EC/Computer', connectedNodes: ['E6', 'E7', 'E8','E32'],
