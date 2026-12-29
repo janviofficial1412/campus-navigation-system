@@ -64,6 +64,10 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
   remainingDistance: number | null = null;
   travelledDistance = 0;
   hasArrived = false;
+  private arrivalConfirmationCount = 0;
+  showArrivalBanner = false;
+
+  private arrivalBannerTimeout?: ReturnType<typeof setTimeout>;
 
   private lastProgressDistance = 0;
 
@@ -225,6 +229,13 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     this.lastProgressDistance = 0;
     this.travelledDistance = 0;
     this.remainingDistance = null;
+
+    this.showArrivalBanner = false;
+
+    if (this.arrivalBannerTimeout) {
+      clearTimeout(this.arrivalBannerTimeout);
+      this.arrivalBannerTimeout = undefined;
+    }
   }
 
   swapLocations(): void {
@@ -265,6 +276,7 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     this.gpsRouteRequestInProgress = false;
     this.isNavigationActive = false;
     this.hasArrived = false;
+    this.arrivalConfirmationCount = 0;
 
     this.clearRouteProgress();
 
@@ -609,6 +621,7 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
     );
 
     if (!destinationLocation) {
+      this.arrivalConfirmationCount = 0;
       return false;
     }
 
@@ -631,27 +644,54 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       );
     });
 
-    if (reached) {
-
-      this.hasArrived = true;
-      this.navigationFeedback.notifyArrival();
-
-      this.routeStatus = `You have arrived at ${this.destination}.`;
-
-      this.gpsRouteInitialized = false;
-      this.isNavigationActive = false;
-
-      this.stopGPSTracking();
-
-      this.cdr.detectChanges();
+    if (!reached) {
+      this.arrivalConfirmationCount = 0;
+      return false;
     }
 
-    return reached;
+    this.arrivalConfirmationCount++;
+
+    if (this.arrivalConfirmationCount < 2) {
+      return false;
+    }
+
+    this.hasArrived = true;
+    this.showArrivalBanner = true;
+
+    this.mapRenderer.clearRemainingRoute();
+
+    this.navigationFeedback.notifyArrival();
+
+    this.routeStatus = `You have arrived at ${this.destination}. Refresh the page to start a new navigation session.`;
+
+    this.gpsRouteInitialized = false;
+    this.isNavigationActive = false;
+
+    this.arrivalConfirmationCount = 0;
+
+    if (this.arrivalBannerTimeout) {
+      clearTimeout(this.arrivalBannerTimeout);
+    }
+
+    this.arrivalBannerTimeout = setTimeout(() => {
+      this.showArrivalBanner = false;
+      this.cdr.detectChanges();
+    }, 5000);
+
+    this.stopGPSTracking();
+
+    this.cdr.detectChanges();
+
+    return true;
   }
 
   ngOnDestroy(): void {
 
     this.routeSubscription?.unsubscribe();
+
+    if (this.arrivalBannerTimeout) {
+      clearTimeout(this.arrivalBannerTimeout);
+    }
 
     this.stopGPSTracking();
 

@@ -191,12 +191,12 @@ export class CampusMapRendererService {
       fadeDuration: 0,
       refreshExpiredTiles: false,
       maxBounds: [
-        [72.5370, 23.0253],
-        [72.5567, 23.0433]
+        [72.5435, 23.0308],
+        [72.5503, 23.0338]
       ],
       renderWorldCopies: false,
-      zoom: isMobile ? 17 : 16,
-      minZoom: isMobile ? 16 : 16.5,
+      zoom: isMobile ? 17 : 17.5,
+      minZoom: isMobile ? 16 : 17,
     });
 
     this.map.addControl(
@@ -962,6 +962,29 @@ export class CampusMapRendererService {
     );
   }
 
+  clearRemainingRoute(): void {
+    const map = this.map;
+
+    if (!map || !map.isStyleLoaded()) {
+      return;
+    }
+
+    const layers = [
+      this.remainingLayerId,
+      this.remainingOutlineLayerId
+    ];
+
+    layers.forEach(id => {
+      if (map.getLayer(id)) {
+        map.removeLayer(id);
+      }
+    });
+
+    if (map.getSource(this.remainingSourceId)) {
+      map.removeSource(this.remainingSourceId);
+    }
+  }
+
   clearRoute(): void {
 
     this.routeMarkers.forEach(marker => marker.remove());
@@ -1073,7 +1096,7 @@ export class CampusMapRendererService {
 
     this.map.easeTo({
       center: [72.546833, 23.034320],
-      zoom: isMobile ? 17 : 16.5,
+      zoom: isMobile ? 17 : 16,
       pitch: 60,
       bearing: -20,
       duration: 750,

@@ -9,20 +9,6 @@
   </summary>
 
   <div class="route-panel">
-    @if (hasArrived) {
-    <div class="arrival-banner" role="status">
-      <span class="arrival-icon" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="m5 12 5 5L20 7" />
-        </svg>
-      </span>
-      <div class="arrival-copy">
-        <h3>You have arrived</h3>
-        <p>Reached {{ destination }}.</p>
-      </div>
-    </div>
-    }
-
     <header class="panel-header">
       <div class="panel-heading">
         <span class="panel-eyebrow">LDCE Campus</span>
@@ -103,6 +89,12 @@
     </p>
     }
 
+    @if (hasArrived) {
+    <p class="session-hint">
+      Navigation completed. Refresh the page to start a new navigation session.
+    </p>
+    }
+
     @if (routeDistance !== null) {
     <div class="route-distance">
       <span class="distance-label">Route distance</span>
@@ -160,6 +152,23 @@
     }
   </div>
 </details>
+
+@if (showArrivalBanner) {
+<div class="arrival-banner" role="status">
+    <span class="arrival-icon" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24"
+           fill="none" stroke="currentColor" stroke-width="2.2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="m5 12 5 5L20 7" />
+      </svg>
+    </span>
+
+  <div class="arrival-copy">
+    <h3>You have arrived</h3>
+    <p>Reached {{ destination }}.</p>
+  </div>
+</div>
+}
 
 <div id="campus-map"></div>
 
