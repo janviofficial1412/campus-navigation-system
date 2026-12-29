@@ -688,7 +688,10 @@ export class CampusMapRendererService {
     return ['Noto Sans Bold'];
   }
 
-  renderRoute(response: RouteResponse): boolean {
+  renderRoute(
+    response: RouteResponse,
+    startCoordinates?: [number, number]
+  ): boolean {
 
     if (!this.map || !response || !Array.isArray(response.path)) {
       return false;
@@ -739,6 +742,26 @@ export class CampusMapRendererService {
 
       for (const [latitude, longitude] of waypoints) {
         addCoordinate([longitude, latitude]);
+      }
+    }
+
+    if (startCoordinates) {
+      const firstRouteCoordinate = coordinates[0];
+
+      const distance = Math.sqrt(
+        Math.pow(
+          (startCoordinates[0] - firstRouteCoordinate[0]) *
+          Math.cos(startCoordinates[1] * Math.PI / 180),
+          2
+        ) +
+        Math.pow(
+          startCoordinates[1] - firstRouteCoordinate[1],
+          2
+        )
+      );
+
+      if (distance > 0.000001) {
+        coordinates.unshift(startCoordinates);
       }
     }
 

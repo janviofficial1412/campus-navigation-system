@@ -184,14 +184,20 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
       });
   }
 
-  private displayRoute(response: RouteResponse): void {
+  private displayRoute(
+    response: RouteResponse,
+    startCoordinates?: [number, number]
+  ): void {
 
     this.routeDistance = response.distance;
     this.routeStatus = 'Route found successfully.';
 
     this.cdr.detectChanges();
 
-    const success = this.mapRenderer.renderRoute(response);
+    const success = this.mapRenderer.renderRoute(
+      response,
+      startCoordinates
+    );
     if (!success) {
       this.routeStatus = 'Unable to display route.';
       this.routeDistance = null;
@@ -441,7 +447,10 @@ export class CampusMapComponent implements AfterViewInit, OnDestroy {
             return;
           }
 
-          this.displayRoute(response);
+          this.displayRoute(response, [
+            position.longitude,
+            position.latitude
+          ]);
 
           if (this.routeDistance === null) {
             this.gpsRouteInitialized = false;
