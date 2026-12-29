@@ -22,7 +22,7 @@ public class PostHogAnalyticsService {
 
     private static final HttpClient HTTP_CLIENT =
             HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(5))
+                    .connectTimeout(Duration.ofSeconds(15))
                     .build();
 
     private PostHogAnalyticsService() {
@@ -79,7 +79,7 @@ public class PostHogAnalyticsService {
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(HOST + "/i/v0/e/"))
-                    .timeout(Duration.ofSeconds(5))
+                    .timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(json))
                     .build();
