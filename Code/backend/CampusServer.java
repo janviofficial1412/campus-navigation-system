@@ -56,7 +56,7 @@ public class CampusServer {
         });
 
         // Route endpoint
-        server.createContext("/route", exchange -> {
+        server.createContext("/route", new AnalyticsHttpHandler("/route", exchange -> {
 
             // Allow frontend requests
             exchange.getResponseHeaders().set(
@@ -169,10 +169,10 @@ public class CampusServer {
                     os.write(bytes);
                 }
             }
-        });
+        }));
 
         // Reroute endpoint
-        server.createContext("/reroute", exchange -> {
+        server.createContext("/reroute", new AnalyticsHttpHandler("/reroute", exchange -> {
 
             exchange.getResponseHeaders().set(
                     "Access-Control-Allow-Origin", "*"
@@ -285,7 +285,7 @@ public class CampusServer {
                 }
             }
 
-        });
+        }));
 
         server.setExecutor(Executors.newFixedThreadPool(10));
         server.start();
