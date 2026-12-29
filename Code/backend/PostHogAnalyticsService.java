@@ -67,16 +67,12 @@ public class PostHogAnalyticsService {
             String eventName,
             Map<String, Object> properties
     ) {
-
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
 
             payload.put("api_key", API_KEY);
             payload.put("event", eventName);
-            payload.put(
-                    "distinct_id",
-                    "campus-navigation-backend"
-            );
+            payload.put("distinct_id", "campus-navigation-backend");
             payload.put("properties", properties);
 
             String json = toJson(payload);
@@ -90,13 +86,28 @@ public class PostHogAnalyticsService {
 
             HTTP_CLIENT.sendAsync(
                     request,
-                    HttpResponse.BodyHandlers.discarding()
-            );
+                    HttpResponse.BodyHandlers.ofString()
+            ).thenAccept(response -> {
+                System.out.println(
+                        "PostHog [" + eventName + "] status: "
+                                + response.statusCode()
+                );
+
+                if (response.statusCode() >= 400) {
+                    System.err.println(
+                            "PostHog rejected event: " + response.body()
+                    );
+                }
+            }).exceptionally(error -> {
+                System.err.println(
+                        "PostHog request failed: " + error.getMessage()
+                );
+                return null;
+            });
 
         } catch (Exception e) {
             System.err.println(
-                    "PostHog event submission failed: "
-                            + e.getMessage()
+                    "PostHog event submission failed: " + e.getMessage()
             );
         }
     }
