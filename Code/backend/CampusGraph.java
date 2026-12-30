@@ -214,6 +214,16 @@ public class CampusGraph {
         addEdge("J17", "E32", 76);
         addEdge("J2", "E32", 121);
 
+        // Block 12 – New Chemical Department
+        addEdge("E34", "J5", 118);
+        addEdge("E34", "J8", 356);
+        addEdge("E34", "E23", 96);
+
+        // Block 13 – New Computer/AI-ML Department
+        addEdge("E35", "J5", 82);
+        addEdge("E35", "J8", 163);
+        addEdge("E35", "E21", 45);
+
         // Direct entrance-to-entrance connections
         addEdge("E26", "E29", 34); // Canteen → Hostel B
         addEdge("E24", "E33", 10); // Civil Lawn → Main Building
@@ -224,7 +234,7 @@ public class CampusGraph {
         addLocation("Main Building (Block 0)", "E1", "E2", "E3", "E33");
         addLocation("Library", "E4");
         addLocation("Admission Cell", "E5");
-        addLocation("Block 2 – EC/Computer", "E6", "E7", "E8");
+        addLocation("Block 2 – Computer/Civil/Electrical", "E6", "E7", "E8");
         addLocation("Block 3 – Civil Drawing Hall", "E9", "E10");
         addLocation("Block 4 – Mechanical Drawing Hall", "E11", "E12");
         addLocation("Block 5 – Students Store / Workshop", "E13");
@@ -233,6 +243,8 @@ public class CampusGraph {
         addLocation("Block 8 – Textile Technology", "E18", "E19");
         addLocation("Block 9 – EC Engineering", "E20");
         addLocation("Block 10 – Annexe", "E21", "E22");
+        addLocation("Block 12 – New Chemical Department", "E34");
+        addLocation("Block 13 – New Computer/AI-ML Department", "E35");
         addLocation("Tennis Court", "E31");
         addLocation("Canteen", "E25", "E26");
         addLocation("Girls Hostel", "E23");

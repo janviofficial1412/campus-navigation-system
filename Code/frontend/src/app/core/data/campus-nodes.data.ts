@@ -76,4 +76,21 @@ export const CAMPUS_NODES: Record<string, CampusNode> = {
       longitude: 72.546819
     }
   },
+  // Block 12 and Block 13 entrances
+  E34: {
+    id: 'E34',
+    type: 'entrance',
+    coordinates: {
+      latitude: 23.0316583,
+      longitude: 72.5448058
+    }
+  },
+  E35: {
+    id: 'E35',
+    type: 'entrance',
+    coordinates: {
+      latitude: 23.0327015,
+      longitude: 72.5452161
+    }
+  },
 };
