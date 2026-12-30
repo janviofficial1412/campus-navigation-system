@@ -196,11 +196,11 @@ export class CampusMapRendererService {
       refreshExpiredTiles: false,
       maxBounds: [
         [72.5435, 23.0308],
-        [72.5503, 23.0338]
+        [72.5503, 23.0358]
       ],
       renderWorldCopies: false,
       zoom: isMobile ? 17 : 17.5,
-      minZoom: isMobile ? 16 : 17,
+      minZoom: isMobile ? 15 : 16,
     });
 
     this.map.addControl(
