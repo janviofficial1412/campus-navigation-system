@@ -122,9 +122,7 @@ public class CampusGraph {
         addEdge("J5", "J8", 232);
         addEdge("J7", "J8", 100);
         addEdge("J7", "J11", 48);
-        addEdge("J11", "J10", 75);
         addEdge("J6", "J12", 42);
-        addEdge("J12", "J9", 70);
         addEdge("J11", "J12", 114);
         addEdge("J2", "J17", 202);
         addEdge("J17", "J6", 112);
@@ -229,6 +227,8 @@ public class CampusGraph {
         addEdge("E24", "E33", 10); // Civil Lawn → Main Building
         addEdge("E33", "J12", 61); // Main Building → Junction 12
         addEdge("E33", "J11", 55); // Main Building → Junction 11
+        addEdge("E36" , "J11" , 88);
+        addEdge("E37" , "J2" , 60);
 
         // Building and location mappings
         addLocation("Main Building (Block 0)", "E1", "E2", "E3", "E33");
@@ -253,6 +253,8 @@ public class CampusGraph {
         addLocation("Hostel A", "E28");
         addLocation("Hostel B", "E29");
         addLocation("Hostel C", "E30");
+        addLocation("Main Gate", "E36");
+        addLocation("Hostel Gate" , "E37");
 
         makeGraphReadOnly();
     }

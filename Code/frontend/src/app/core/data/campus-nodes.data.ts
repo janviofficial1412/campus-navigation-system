@@ -93,4 +93,21 @@ export const CAMPUS_NODES: Record<string, CampusNode> = {
       longitude: 72.5452161
     }
   },
+
+  E36: {
+    id: 'E36',
+    type: 'entrance',
+    coordinates: {
+      latitude: 23.035465,
+      longitude: 72.546095
+    }
+  },
+  E37: {
+    id: 'E37',
+    type: 'entrance',
+    coordinates: {
+      latitude: 23.032800,
+      longitude: 72.549310
+    }
+  }
 };

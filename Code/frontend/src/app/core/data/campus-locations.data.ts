@@ -77,6 +77,22 @@ export const CAMPUS_LOCATIONS: CampusLocation[] = [
       longitude: 72.5466966
     }
   },
+  {
+    name: 'Main Gate',
+    connectedNodes: ['E36'],
+    markerCoordinates: {
+      latitude: 23.035465,
+      longitude: 72.546095
+    }
+  },
+  {
+    name: 'Hostel Gate',
+    connectedNodes: ['E37'],
+    markerCoordinates: {
+      latitude: 23.032800,
+      longitude: 72.549310
+    }
+  },
   { name: 'Cricket Ground', connectedNodes: ['J7', 'J8', 'J11'] },
   { name: 'Hostel A', connectedNodes: ['E28'] },
   { name: 'Hostel B', connectedNodes: ['E29'] },
