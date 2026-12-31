@@ -222,6 +222,8 @@ public class CampusGraph {
         addEdge("E35", "J8", 163);
         addEdge("E35", "E21", 45);
 
+        addEdge("E16", "E35", 53); // Block 6 Mechanical → Block 13 New Computer
+
         // Direct entrance-to-entrance connections
         addEdge("E26", "E29", 34); // Canteen → Hostel B
         addEdge("E24", "E33", 10); // Civil Lawn → Main Building
