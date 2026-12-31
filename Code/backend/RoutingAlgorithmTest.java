@@ -65,6 +65,12 @@ public class RoutingAlgorithmTest {
         System.out.println("Total: " + (totalPassed + totalFailed));
     }
 
+    // Return all active vertices except removed junctions J9 and J10.
+    private static List<String> getActiveVertices() {
+        return CampusGraph.graph.keySet().stream()
+                .filter(vertex -> !vertex.equals("J9") && !vertex.equals("J10"))
+                .toList();
+    }
 
     private static void testAllPairs() {
 
@@ -75,8 +81,10 @@ public class RoutingAlgorithmTest {
         int passed = 0;
         int failed = 0;
 
-        for (String source : CampusGraph.graph.keySet()) {
-            for (String destination : CampusGraph.graph.keySet()) {
+        List<String> activeVertices = getActiveVertices();
+
+        for (String source : activeVertices) {
+            for (String destination : activeVertices) {
 
                 RoutingAlgorithm.PathResult d =
                         dijkstra.findShortestPath(source, destination);
@@ -175,13 +183,15 @@ public class RoutingAlgorithmTest {
                 "A*"
         };
 
+        List<String> activeVertices = getActiveVertices();
+
         for (int i = 0; i < algorithms.length; i++) {
 
             int passed = 0;
             int failed = 0;
 
-            for (String source : CampusGraph.graph.keySet()) {
-                for (String destination : CampusGraph.graph.keySet()) {
+            for (String source : activeVertices) {
+                for (String destination : activeVertices) {
 
                     RoutingAlgorithm.PathResult result =
                             algorithms[i].findShortestPath(source, destination);

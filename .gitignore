@@ -25,6 +25,11 @@ Thumbs.db
 # IntelliJ compiled output
 out/
 
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
 # Angular frontend build & dependencies
 frontend/node_modules/
 frontend/dist/
